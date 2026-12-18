@@ -8,7 +8,7 @@
 <meta name="description" content="Наталія Журавель: таролог, практик свічкової магії, енергопрактик. Консультації таро, діагностика, рунічні чистки і захисти, робота з родом, медитації, соляр, журнал «Колесо року».">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=Montserrat:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=Cormorant+Infant:ital,wght@1,400;1,500&family=Montserrat:wght@300;400;500;600&display=swap" rel="stylesheet">
 <style>
 :root{
   color-scheme:dark;--noise:none;
@@ -27,6 +27,9 @@ header{z-index:50}
 a{color:inherit}
 button{font:inherit;color:inherit;cursor:pointer}
 h1,h2,h3{font-family:var(--serif);font-weight:500;line-height:1.05;margin:0}
+h1,h2{font-family:"Cormorant Infant",var(--serif);font-style:italic;font-weight:500}
+h1>span.sk,h2>span.sk{display:inline-block;transform:skewX(12deg)}
+h1>span.sk{background:inherit;-webkit-background-clip:text;background-clip:text;color:transparent;padding:0 .08em}
 p{margin:0 0 .9em}
 .wrap{max-width:1240px;margin:0 auto;padding:0 clamp(16px,4vw,40px)}
 
@@ -68,7 +71,7 @@ nav.main a:hover,nav.main a.on{background:rgba(232,200,122,.1);color:var(--gold3
 .htop .kick{font:italic 500 20px var(--serif);color:var(--gold2)}
 .htop h1{font-size:clamp(44px,6.4vw,92px);letter-spacing:-.01em;margin:6px 0 10px;
   background:linear-gradient(180deg,#fff6dc 10%,#e8c87a 60%,#b98c3e);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:0 0 40px rgba(232,200,122,.15)}
-.htop p{font-size:17px;color:#c9c6d8;margin:0 auto;max-width:520px}
+.htop p{font-size:17px;color:#c9c6d8;margin:0 auto;max-width:600px}
 .orn{display:block;width:200px;max-width:60%;margin:8px auto;color:var(--gold2)}
 .case{position:relative;max-width:920px;margin:40px auto 0;padding:16px 16px 2px;border-radius:4px;
   background:linear-gradient(90deg,#1e1006,#4a2b12 2.5%,#3a210d 50%,#4a2b12 97.5%,#1e1006);box-shadow:0 40px 90px rgba(0,0,0,.65),inset 0 0 0 1px rgba(255,200,120,.08)}
@@ -413,9 +416,9 @@ footer{padding:60px 0 40px;border-top:1px solid rgba(232,200,122,.12);overflow:h
   <div class="wrap">
     <div class="htop">
       <div class="kick">Журнал Наталії Журавель</div>
-      <h1>Колесо року</h1>
+      <h1><span class="sk">Колесо року</span></h1>
       <div id="orn1"></div>
-      <p>Вісім випусків, по одному до кожного свята року. Наведіть на корінець і натисніть, щоб відкрити.</p>
+      <p>Вісім випусків, по одному до кожного свята року. Натисніть на корінець «Йоль», щоб відкрити перший випуск.</p>
     </div>
     <div class="case" id="case"><div class="row" id="row1"></div><div class="board"></div><div class="row" id="row2"></div><div class="board"></div><div class="light"></div></div>
     <div class="libcap"><div class="info" aria-live="polite"><b id="lName">Йоль</b><span id="lSt">Випуск I · доступний</span><div class="lact"><button class="btn" id="lOpen">Відкрити журнал</button><div class="ybuy" id="lBuy"><button class="btn buy" data-buy="Журнал «Колесо року. Йоль» (PDF)" data-price="">Купити PDF</button><span class="price" id="yPrice"></span></div></div></div></div>
@@ -433,7 +436,7 @@ footer{padding:60px 0 40px;border-top:1px solid rgba(232,200,122,.12);overflow:h
 
 <section id="poslugy" class="sec">
   <div class="wrap" style="position:relative">
-    <div class="shead rv"><div><div class="k">Глава I</div><h2>Послуги</h2></div><p>Обирайте те, що відгукується. Кожна робота індивідуальна: спершу розбираємося з запитом, потім обираємо інструмент.</p></div>
+    <div class="shead rv"><div><div class="k">Глава I</div><h2><span class="sk">Послуги</span></h2></div><p>Обирайте те, що відгукується. Кожна робота індивідуальна: спершу розбираємося з запитом, потім обираємо інструмент.</p></div>
     <div class="grid" id="grid"></div>
     <div class="steps rv">
       <div class="step"><b>1</b><div><h4>Оберіть послугу</h4><p>Натисніть «Записатися» на картці.</p></div></div>
@@ -445,10 +448,10 @@ footer{padding:60px 0 40px;border-top:1px solid rgba(232,200,122,.12);overflow:h
 
 <section id="pro-mene" class="sec">
   <div class="wrap about">
-    <div class="portrait rv"><b>НЖ</b><small>Тут буде фото Наталі</small></div>
+    <div class="portrait rv"><b>НЖ</b></div>
     <div class="rv">
       <div class="k">Глава II</div>
-      <h2>Наталія Журавель</h2>
+      <h2><span class="sk">Наталія Журавель</span></h2>
       <div class="roles">Таролог, практик свічкової магії, енергопрактик</div>
       <p>Працюю переважно в індивідуальному форматі, з кожним запитом окремо. Поєдную таро, руни, свічки і роботу з енергією, щоб ви побачили ситуацію ясніше і отримали опору.</p>
       <div class="tags"><span>Діагностики</span><span>Робота з негативом</span><span>Рунічні чистки і захисти</span><span>Робота з родом</span><span>Медитації</span><span>Навчання таро</span></div>
@@ -459,15 +462,15 @@ footer{padding:60px 0 40px;border-top:1px solid rgba(232,200,122,.12);overflow:h
 
 <section id="podarunok">
   <div class="wrap gift rv">
-    <div><div class="k">Подарунок</div><h2>7 схем розкладів</h2><p>Напишіть кодове слово мені в Інстаграм і отримайте їх безкоштовно.</p></div>
+    <div><div class="k">Подарунок</div><h2><span class="sk">7 схем розкладів</span></h2><p>Напишіть кодове слово мені в Інстаграм і отримайте їх безкоштовно.</p></div>
     <div class="key">КЛЮЧ</div>
-    <button class="btn" data-link="instagram">Написати в Інстаграм</button>
+    <button class="btn" data-link="instagram">Отримати 7 схем</button>
   </div>
 </section>
 
 <section id="kontakty" class="sec">
   <div class="wrap">
-    <div class="shead rv"><div><div class="k">Остання сторінка</div><h2 style="color:#f6ecd2">Контакти</h2></div><p style="color:#c9c6d8">Пишіть, якщо хочете записатися, купити книгу чи поставити питання. Відповідаю за київським часом.</p></div>
+    <div class="shead rv"><div><div class="k">Остання сторінка</div><h2 style="color:#f6ecd2"><span class="sk">Контакти</span></h2></div><p style="color:#c9c6d8">Пишіть, якщо хочете записатися, купити книгу чи поставити питання.</p></div>
     <div class="contact rv">
       <button class="cbox" data-link="instagram"><b>Інстаграм</b><span>@natalia_zhyravel_ · пишіть у Директ для запису</span><i>Написати →</i></button>
       <button class="cbox" data-link="telegram"><b>Телеграм-канал</b><span>THE WITCH INSTITUTE · практики, свята, анонси журналу</span><i>Підписатися →</i></button>
@@ -486,14 +489,12 @@ footer{padding:60px 0 40px;border-top:1px solid rgba(232,200,122,.12);overflow:h
 <div class="modal" id="bookModal" role="dialog" aria-modal="true" aria-labelledby="bmT">
   <div class="sheet">
     <button class="x" data-close aria-label="Закрити">×</button>
-    <div class="k">Запис</div>
+    <div class="k" id="bmK">Запис</div>
     <h3 id="bmT">Консультація</h3>
-    <p>Скопіюйте повідомлення і надішліть його в Директ Інстаграму.</p>
+    <p>Натисніть кнопку: текст скопіюється, а Інстаграм відкриється. Вставте повідомлення в Директ і надішліть.</p>
     <div class="msg" id="bmMsg"></div>
     <div class="opts">
-      <button class="btn dark" data-link="instagram">Написати в Інстаграм</button>
-      <button class="btn line" style="color:var(--ink)" data-link="telegram">Телеграм-канал</button>
-      <button class="btn line" style="color:var(--ink)" id="copyMsg">Скопіювати повідомлення</button>
+      <button class="btn dark" data-link="instagram" id="copyGo">Скопіювати і відкрити Директ</button>
     </div>
   </div>
 </div>
@@ -594,7 +595,7 @@ async function fs(){
     else{await (document.documentElement.requestFullscreen||document.documentElement.webkitRequestFullscreen).call(document.documentElement)}
   }catch(e){toast("Браузер не дозволив повний екран тут. Відкрийте сайт в окремій вкладці.")}
 }
-document.addEventListener('fullscreenchange',()=>{const on=!!document.fullscreenElement;$('fsReader').textContent=on?(innerWidth<600?'Згорнути':'Вийти з повного екрана'):(innerWidth<600?'Повний екран':'На весь екран')});
+document.addEventListener('fullscreenchange',()=>{const on=!!document.fullscreenElement;$('fsReader').textContent=on?'Згорнути':'На весь екран'});
 
 /* ---------- послуги ---------- */
 $('grid').innerHTML=SERVICES.map((s,i)=>`<article class="card rv" style="transition-delay:${(i%3)*.08}s">
@@ -738,15 +739,15 @@ let msg="";
 document.addEventListener('click',e=>{
   const t=e.target;
   const bk=t.closest('[data-book]');
-  if(bk){const s=bk.dataset.book;$('bmT').textContent=s;msg=`Вітаю, Наталю! Хочу записатися: ${s}.`;$('bmMsg').textContent=msg;closeNav();openModal('bookModal');return}
+  if(bk){const s=bk.dataset.book;$('bmK').textContent='Запис';$('bmT').textContent=s;msg=`Вітаю, Наталю! Хочу записатися: ${s}.`;$('bmMsg').textContent=msg;closeNav();openModal('bookModal');return}
   const by=t.closest('[data-buy]');
-  if(by){const s=by.dataset.buy;$('bmT').textContent=s.includes('Йоль')?"Купити журнал «Йоль»":"Купити книгу";msg=`Вітаю, Наталю! Хочу купити: ${s}.`;$('bmMsg').textContent=msg;openModal('bookModal');return}
+  if(by){const s=by.dataset.buy;$('bmK').textContent='Покупка';$('bmT').textContent=s.includes('Йоль')?"Купити журнал «Йоль»":"Купити книгу";msg=`Вітаю, Наталю! Хочу купити: ${s}.`;$('bmMsg').textContent=msg;openModal('bookModal');return}
   const ln=t.closest('[data-link]');
-  if(ln){if(!LINKS[ln.dataset.link]){e.preventDefault();toast("Посилання ще не додане")}return}
+  if(ln){if(!LINKS[ln.dataset.link])e.preventDefault();return}
   if(t.closest('[data-close]')||t.classList.contains('modal')){const m=t.closest('.modal');if(m&&m.id=='bookModal'&&$('readerModal').classList.contains('show')){m.classList.remove('show');return}closeModals();return}
   if(t.closest('#mnav a'))closeNav();
 });
-$('copyMsg').onclick=async()=>{try{await navigator.clipboard.writeText(msg);toast("Повідомлення скопійоване")}catch(e){toast("Не вдалося скопіювати, виділіть текст вручну")}};
+document.addEventListener('click',e=>{if(e.target.closest('#copyGo')){try{navigator.clipboard.writeText(msg).then(()=>toast("Текст скопійовано, вставте його в Директ")).catch(()=>{})}catch(err){}}},true);
 addEventListener('keydown',e=>{
   if(e.key=="Escape"){closeModals();closeNav()}
 });
