@@ -168,6 +168,48 @@ nav.main a:hover,nav.main a.on{background:rgba(232,200,122,.1);color:var(--gold3
 .deck.stack{display:flex;flex-direction:column-reverse;justify-content:flex-start;align-self:flex-end;padding:0;background:none;box-shadow:none;height:auto;gap:1px;overflow:visible}
 .lay{height:clamp(16px,1.7vw,22px);border-radius:2px;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(0,0,0,.25)),var(--noise,none),var(--dc);color:var(--df);
   box-shadow:inset 0 0 0 2px rgba(0,0,0,.12),inset 0 0 0 3px color-mix(in srgb,var(--df) 45%,transparent),0 2px 3px rgba(0,0,0,.5);font:italic 500 clamp(9px,.9vw,12px)/1 "Cormorant Infant",var(--serif);white-space:nowrap;overflow:hidden}
+.row.decks{gap:1px;justify-content:flex-start}
+.dk2b{position:relative;min-width:0;border-radius:2px 2px 1px 1px;overflow:hidden;color:var(--df);container-type:size;
+  background:linear-gradient(90deg,rgba(0,0,0,.32),rgba(255,255,255,.07) 14%,rgba(0,0,0,0) 40%,rgba(0,0,0,.3)),var(--noise,none),var(--dc);
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.14),inset 0 -2px 3px rgba(0,0,0,.35),2px 0 5px rgba(0,0,0,.5)}
+.dk2b .spn{position:absolute;left:50%;top:50%;width:100cqh;height:100cqw;transform:translate(-50%,-50%) rotate(-90deg);display:flex;align-items:center;gap:6px;padding:0 6px 0 5px;white-space:nowrap}
+.dk2b .tt{flex:1;min-width:0;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1;text-align:center}
+.dk2b .tt small{font:600 clamp(4.5px,22cqw,7px)/1.2 var(--sans);letter-spacing:.2em;opacity:.9}
+.dk2b .tt b{font:italic 500 clamp(9px,30cqw,18px)/.92 "Cormorant Infant",var(--serif);white-space:normal;max-width:100%;padding:1px 0}
+.dk2b.bigt .tt b{font-size:clamp(10px,25cqw,19px)}
+.dk2b.ban .tt b{font-size:clamp(9px,24cqw,16px)}
+.dk2b.round .tt b,.dk2b.v.sm .tt b{font-size:clamp(8px,22cqw,15px)}
+.dk2b .fi[hidden]{display:none}
+.dk2b .fi{flex:0 3 auto;display:flex;flex-direction:column;align-items:flex-start;gap:1px;max-width:30%;overflow:hidden}
+.dk2b .fi i,.dk2b .fi span{overflow:hidden;text-overflow:clip;max-width:100%}
+.dk2b .fi i{font:italic 500 clamp(5px,12cqw,8px)/1.1 var(--serif);opacity:.92}
+.dk2b .fi span{font:500 clamp(4px,9cqw,5.5px)/1.1 var(--sans);opacity:.72}
+.dk2b.sm .fi{max-width:22%}
+.dk2b.sm .tt small,.dk2b.v .tt small{white-space:nowrap;font-size:clamp(4px,16cqw,6.5px);letter-spacing:.14em}
+.dk2b .lg{flex:none;width:clamp(7px,22cqw,12px);aspect-ratio:1;border-radius:50%;box-shadow:inset 0 0 0 1px currentColor;opacity:.85;display:grid;place-items:center;font:700 clamp(4px,12cqw,7px)/1 var(--serif);font-style:normal;transform:rotate(90deg)}
+.dk2b .ti{flex:none;width:clamp(8px,26cqw,15px);transform:rotate(90deg)}.dk2b .ti svg{width:100%;display:block;fill:none;stroke:currentColor}.dk2b .ti svg path[fill]{stroke:none}
+.dk2b .mini{flex:none;height:52%;aspect-ratio:1;border-radius:2px;background:radial-gradient(circle at 50% 40%,#f3d58a,#a7744a 60%,#4a3a28);box-shadow:inset 0 0 0 1px rgba(60,40,20,.5)}
+.dk2b.ban .tt{background:linear-gradient(180deg,#c9a24e,#f0d58e,#c9a24e);color:#2c2410;padding:2px 8px;border-radius:2px;box-shadow:0 0 0 1px rgba(0,0,0,.25);flex:0 1 auto}
+.dk2b.ban{box-shadow:inset 0 0 0 3px rgba(0,0,0,.15),inset 0 0 0 4px rgba(240,210,140,.55),2px 0 5px rgba(0,0,0,.5)}
+.dk2b.round .ra{flex:none;height:64%;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 45% 40%,#e6d6a8,#7aa08e 55%,#24504c);box-shadow:0 0 0 2px rgba(239,224,182,.5)}
+.dk2b.round .ra svg{width:55%;color:#1d3a38;transform:rotate(90deg)}
+.dk2b.big .ba{flex:none;height:56%;aspect-ratio:1;border-radius:4px 50% 50% 4px;display:grid;place-items:center;background:radial-gradient(circle,#f6e2a8,#d8ac58);box-shadow:inset 0 0 0 1px rgba(58,36,8,.5)}
+.dk2b.big .ba svg{width:62%;color:#5a3a10;transform:rotate(90deg)}
+.dk2b.big .tt b{white-space:nowrap;font:600 clamp(11px,23cqw,20px)/1 var(--serif);font-style:normal;letter-spacing:.06em}
+.dk2b.big .tt small{font-size:clamp(5px,13cqw,9px);letter-spacing:.35em;margin-top:2px}
+.dk2b.face{display:flex;flex-direction:column;align-items:center;padding:6px 5px 5px;text-align:center}
+.dk2b.face .fk{font:600 clamp(5px,.6vw,8px)/1 var(--sans);letter-spacing:.24em}
+.dk2b.face .fn{font:italic 500 clamp(12px,1.6vw,21px)/1 "Cormorant Infant",var(--serif);margin:2px 0 3px}
+.dk2b.face .fa{font:italic 500 clamp(6px,.7vw,9px)/1.1 var(--serif);margin:0 0 4px;opacity:.9}
+.dk2b.face .fs{font:500 clamp(4px,.45vw,6px)/1.2 var(--sans);opacity:.75;margin-top:4px}
+.dk2b.face .lg{transform:none;margin-top:3px}
+.fc3{position:relative;flex:1;width:92%;min-height:0}
+.fc3 i{position:absolute;width:44%;height:46%;border-radius:2px;background:linear-gradient(160deg,#7aa0c8,#c9b27a 50%,#6a8a4a);box-shadow:0 0 0 1.5px #f5ecd0,0 2px 3px rgba(0,0,0,.5)}
+.fc3 i:nth-child(1){left:4%;top:4%;transform:rotate(-6deg)}.fc3 i:nth-child(2){right:2%;top:10%;transform:rotate(5deg);background:linear-gradient(160deg,#4a6a3a,#c9a35a,#2a4a6a)}.fc3 i:nth-child(3){left:16%;bottom:2%;transform:rotate(-2deg);background:linear-gradient(160deg,#c96a3a,#e8d08a,#3a5a7a)}
+.farch{flex:1;width:72%;min-height:0;border-radius:40px 40px 3px 3px;display:grid;place-items:center;background:radial-gradient(circle at 50% 30%,#d8d2c4,#7a746a 55%,#2e2c2a);box-shadow:inset 0 0 0 1px rgba(239,230,208,.6)}
+.farch svg{width:50%;color:#2a2826}
+.ftree{position:relative;flex:1;width:96%;min-height:0;display:grid;place-items:center}
+.ftree>svg:first-child{width:90%;color:#9a6a3c}.ftree .bird{position:absolute;width:30%;left:8%;top:8%}
 .sp.lean{transform:rotateZ(var(--ln));transform-origin:var(--lo) 100%}
 .libcap{position:relative;z-index:3;display:flex;align-items:center;justify-content:center;gap:16px;margin-top:22px;text-align:center}
 .libcap b{display:block;font:500 30px var(--serif);color:var(--gold3);line-height:1.1}
@@ -806,7 +848,41 @@ function deck(kind){const [bg,fg]=DCOL[Math.floor(rnd()*DCOL.length)],[t,nm]=DNA
     return {w,html:`<div class="deck stack" aria-hidden="true" style="--sw:${w}px">${b}</div>`}}
   const w=Math.round(34+rnd()*24),h=Math.round(58+rnd()*36);
   return {w,html:`<div class="deck" aria-hidden="true" style="--sw:${w}px;--sh:${h}%;--dc:${bg};--df:${fg}">${dem(e,fg)}<span class="dv">${nm}</span><span class="dk2">${t}</span></div>`}}
-(function(){let h='',w=0,n=0;while(w<1500){n++;const r=rnd();const f=deck(n%5==3?'wide':(r<.12&&n>2?'stack':(r<.3?'wide':'tall')));h+=f.html;w+=f.w+2;if(rnd()<.06){h+='<div class="gap" style="width:12px"></div>';w+=12}}$('row2').innerHTML=h;$('row2').classList.add('decks')})();
+/* нижня полиця: колоди за референсом (порядок, розміри, кольори), назви вигадані */
+const DK=[
+ {w:90,h:91,bg:"#4f6b3c",fg:"#f3e3b0",t:"v",ban:1,k:"ТАРО",a:"Ярина Лісова",n:"Зачарованого лісу",s:"78 карт і книга на 240 сторінок",ic:"tree",logo:1},
+ {w:95,h:91,bg:"#ece2c6",fg:"#3a2c18",t:"v",k:"ТАРО",a:"Софія Гай",n:"Саду відьми",s:"78 карт і книга з ілюстраціями",ic:"moon",logo:1},
+ {w:105,h:75,bg:"#2f6a68",fg:"#efe0b6",t:"round",k:"ТАРО",a:"Оксана Верес",n:"Зеленої магії",s:"ілюстрації авторки"},
+ {w:100,h:91,bg:"#1f2f73",fg:"#e9cf8e",t:"v",a:"Дарина Блажко",k:"ТАРО",n:"Домашньої відьми",s:"78 карт і книга на 244 сторінки",ic:"star",big:1,logo:1},
+ {w:50,h:66,bg:"#3a2f6e",fg:"#e3cf9a",t:"v",a:"Дарина Блажко",k:"ОРАКУЛ",n:"Домашньої відьми",ic:"star",sm:1},
+ {w:50,h:66,bg:"#191512",fg:"#e3c98e",t:"v",k:"ОРАКУЛ",a:"Дарина Блажко",n:"Духів-помічників",ic:"star",sm:1},
+ {w:95,h:91,bg:"#c7963f",fg:"#3a2408",t:"big",a:"Христина Пасічна",n:"МЕДОВЕ",k:"ТАРО",s:"78 карт і книга",ic:"sun"},
+ {w:25,h:77,bg:"#c45a2a",t:"plain"},
+ {w:75,h:80,bg:"#161311",fg:"#e07b33",t:"v",a:"Соломія Грай",k:"ПОРИ ВІДЬМИ",n:"Осіннє таро",ic:"star",logo:1},
+ {w:60,h:61,bg:"#1a1715",fg:"#e07b33",t:"v",a:"Соломія Грай",k:"ПОРИ ВІДЬМИ",n:"Оракул дому",ic:"star",sm:1},
+ {w:25,h:78,bg:"#6f8fbf",t:"plain"},
+ {w:75,h:81,bg:"#171515",fg:"#b8b8c0",t:"v",a:"Соломія Грай",k:"ПОРИ ВІДЬМИ",n:"Зимове таро",ic:"star",logo:1},
+ {w:65,h:61,bg:"#161816",fg:"#6fb06a",t:"v",a:"Соломія Грай",k:"ПОРИ ВІДЬМИ",n:"Оракул Йолю",ic:"star",sm:1},
+ {w:100,h:93,bg:"#24331f",fg:"#f0c53c",t:"face",k:"ТАРО",a:"Павліна Чен",n:"Сов",art:"cards",s:"78 карт і книга на 224 сторінки"},
+ {w:105,h:93,bg:"#55524f",fg:"#efe6d0",t:"face",k:"ТАРО",a:"Яків Сірко · Яна Ельф",n:"Зірки і Кореня",art:"arch",s:"78 карт і книга на 160 сторінок"},
+ {w:125,h:98,bg:"#2a1d16",fg:"#e8dcc0",t:"face",k:"ТАРО",a:"Сашко Гребінь",n:"Темного гаю",art:"tree",s:""}
+];
+const STAR='<svg viewBox="0 0 24 24"><path d="M12 2l2.6 7.4H22l-6 4.6 2.3 7.4L12 16.8 5.7 21.4 8 14 2 9.4h7.4z" fill="currentColor"/></svg>';
+const icn=k=>k=='star'?STAR:I[k]();
+function dkHTML(d){const st=`flex:0 0 ${(d.w/12.4).toFixed(2)}%;height:${d.h}%;--dc:${d.bg};--df:${d.fg||'#000'}`;
+ if(d.t=='plain')return `<div class="dk2b plain" style="${st}"></div>`;
+ if(d.t=='face'){let a='';
+   if(d.art=='cards')a='<div class="fc3"><i></i><i></i><i></i></div>';
+   else if(d.art=='arch')a=`<div class="farch">${I.eye()}</div>`;
+   else a=`<div class="ftree">${I.tree()}<svg class="bird" viewBox="0 0 24 24"><path d="M3 14c4-1 6-4 9-4 2 0 3 1 4 2l5-2-3 4c-1 3-5 5-9 4-2-1-4-2-6-4z" fill="#b8322a"/></svg></div>`;
+   return `<div class="dk2b face" style="${st}"><small class="fk">${d.k}</small><b class="fn">${d.n}</b><small class="fa">${d.a}</small>${a}${d.s?`<small class="fs">${d.s}</small>`:''}<i class="lg">Л</i></div>`}
+ let art='';
+ if(d.t=='round')art=`<i class="ra">${I.moon()}</i>`;
+ else if(d.t=='big')art=`<i class="ba">${icn(d.ic)}</i>`;
+ else art=`<i class="ti">${icn(d.ic)}</i>${d.art?'<i class="mini"></i>':''}`;
+ const title=d.t=='big'?`<div class="tt"><b>${d.n}</b><small>${d.k}</small></div>`:`<div class="tt"><small>${d.k}</small><b>${d.n}</b></div>`;
+ return `<div class="dk2b v ${d.t}${d.sm?' sm':''}${d.ban?' ban':''}${d.big?' bigt':''}" style="${st}"><div class="spn">${d.logo||d.t!='v'?'<i class="lg">Л</i>':''}<div class="fi"${d.t!='v'?' hidden':''}>${d.a?`<i>${d.a}</i>`:''}${d.s&&d.t=='v'&&!d.sm?`<span>${d.s}</span>`:''}</div>${title}${art}</div></div>`}
+$('row2').innerHTML=DK.map(dkHTML).join('');$('row2').classList.add('decks');
 function showVol(i){const v=VOLS[i];$('lName').textContent=v.n;$('lSt').textContent=v.open?`Випуск ${ROM[i]} · читати зараз`:`Випуск ${ROM[i]} · вийде ${v.d}`;$('lOpen').textContent=v.open?'Відкрити журнал':'Вийде '+v.d;$('lOpen').disabled=!v.open;$('lOpen').dataset.v=i;$('lBuy').classList.toggle('hide',!v.open)}
 document.querySelectorAll('.vol').forEach(el=>{const i=+el.dataset.v;
   el.addEventListener('pointerenter',()=>showVol(i));el.addEventListener('focus',()=>showVol(i));
