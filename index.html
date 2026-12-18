@@ -287,35 +287,32 @@ section{position:relative}
 @media(max-width:760px){.steps{grid-template-columns:1fr}}
 
 /* journal */
-.prod{position:relative;z-index:3;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:34px;align-items:center;max-width:920px;margin:34px auto 0;padding:26px 34px 26px 26px;border-radius:18px;text-align:left;
-  background:radial-gradient(ellipse 50% 120% at 12% 50%,rgba(240,190,100,.22),transparent 70%),linear-gradient(120deg,rgba(60,36,14,.92),rgba(22,16,30,.92) 60%,rgba(40,26,12,.92));
-  border:1px solid rgba(232,200,122,.55);box-shadow:0 30px 70px rgba(0,0,0,.55),inset 0 0 0 1px rgba(255,230,170,.08),0 0 40px rgba(232,190,110,.15);overflow:hidden}
-.prod::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(105deg,transparent 35%,rgba(255,236,190,.16) 48%,transparent 60%);background-size:250% 100%;animation:sheen 5.5s ease-in-out infinite}
+.shop{position:relative;z-index:3;max-width:1080px;margin:46px auto 0;text-align:left}
+.shophead{text-align:center;margin-bottom:22px}.shophead .k{display:block;font:italic 500 18px var(--serif);color:var(--gold2)}
+.shophead h2{font-size:clamp(32px,4vw,48px);color:var(--gold3)}
+.pgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px}
+.pcard{position:relative;display:flex;flex-direction:column;padding:22px;border-radius:18px;border:1px solid rgba(232,200,122,.3);
+  background:linear-gradient(160deg,rgba(60,36,14,.85),rgba(18,14,30,.9) 70%);box-shadow:0 24px 60px rgba(0,0,0,.5);overflow:hidden;transition:transform .4s,border-color .4s}
+.pcard:hover{transform:translateY(-6px);border-color:rgba(232,200,122,.7)}
+.pcard.hot{border-color:rgba(232,200,122,.75);box-shadow:0 24px 60px rgba(0,0,0,.5),0 0 40px rgba(232,190,110,.18)}
+.pcard.hot::before{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(105deg,transparent 35%,rgba(255,236,190,.14) 48%,transparent 60%);background-size:250% 100%;animation:sheen 5.5s ease-in-out infinite}
 @keyframes sheen{0%,40%{background-position:120% 0}100%{background-position:-120% 0}}
-.prod .mock{position:relative;width:150px;height:196px;perspective:700px}
-.prod .pb{position:absolute;inset:0;transform-style:preserve-3d;transform:rotateY(-24deg) rotateX(4deg);transition:transform .8s cubic-bezier(.2,.8,.2,1);animation:bob 6s ease-in-out infinite}
-.prod:hover .pb{transform:rotateY(-8deg) rotateX(2deg) translateZ(10px)}
-@keyframes bob{50%{translate:0 -6px}}
-.prod .pf{position:absolute;inset:0;border-radius:2px 6px 6px 2px;transform:translateZ(12px);padding:16px 12px;display:flex;flex-direction:column;align-items:center;text-align:center;color:#ecd08a;
-  background:linear-gradient(90deg,rgba(0,0,0,.5),rgba(255,255,255,.08) 7%,transparent 12%),var(--leather,none),linear-gradient(160deg,#20462f,#0c2216);background-size:auto,180px,auto;background-blend-mode:normal,overlay,normal;
-  box-shadow:inset 0 0 0 6px rgba(0,0,0,.15),inset 0 0 0 7px rgba(214,172,92,.6),0 18px 30px rgba(0,0,0,.6)}
-.prod .pfr{position:absolute;inset:12px;border:1px solid rgba(214,172,92,.35)}
-.prod .pic{width:44px;margin:4px 0 6px;color:#f0d48e}
-.prod .pf b{font:600 24px/1 var(--serif);background:linear-gradient(180deg,#fff1c4,#e2bb69 50%,#b2853a);-webkit-background-clip:text;background-clip:text;color:transparent}
-.prod .pf small{font:500 11px/1.2 var(--serif);margin-top:5px;color:#e2c47e}
-.prod .pf em{margin-top:auto;font:italic 500 10px var(--serif);letter-spacing:.08em;color:#c9a356}
-.prod .pp{position:absolute;top:4px;bottom:4px;right:-10px;width:22px;transform:rotateY(90deg) translateZ(-1px);transform-origin:left;background:repeating-linear-gradient(90deg,#efe2c2 0 1px,#cdb98f 1px 2px)}
-.prod .ps{position:absolute;top:0;bottom:0;left:0;width:24px;transform-origin:left;transform:rotateY(90deg) translateZ(0);translate:0 0 12px;background:linear-gradient(90deg,#0a1c11,#1d4a30,#0a1c11)}
-.prod .glow{position:absolute;left:-20%;right:-20%;bottom:-18px;height:30px;background:radial-gradient(ellipse at center,rgba(0,0,0,.6),transparent 70%)}
-.prod .badge{display:inline-block;padding:5px 12px;border-radius:99px;font:600 11px var(--sans,inherit);letter-spacing:.12em;text-transform:uppercase;color:#1c1206;background:linear-gradient(180deg,#f6dc96,#d0a24c);margin-bottom:12px}
-.prod h3{font-size:clamp(26px,3vw,38px);color:var(--gold3);margin-bottom:8px}
-.prod p{margin:0;color:#d6d2e0;font-size:16px}
-.prod .pr{font:600 22px var(--serif);color:var(--gold3);margin-bottom:12px;text-align:center}
-.prod .btn.big{min-height:54px;padding:.7em 1.8em;font-size:15px;box-shadow:0 10px 30px rgba(232,190,110,.35)}
-.prod .btn.big span{display:inline-block;transition:transform .3s}.prod .btn.big:hover span{transform:translateX(4px)}
-@media(max-width:860px){.prod{grid-template-columns:auto 1fr;padding:20px}.prod .pbuy{grid-column:1/-1}.prod .pr{text-align:left}.prod .mock{width:110px;height:144px}.prod .pf b{font-size:18px}.prod .pf small{font-size:9px}.prod .pic{width:30px}}
-@media(max-width:520px){.prod{grid-template-columns:1fr;justify-items:center;text-align:center}.prod .pr{text-align:center}.prod .pbuy{width:100%}.prod .btn.big{width:100%}}
-@media(prefers-reduced-motion:reduce){.prod::before,.prod .pb{animation:none}}
+.pcard .cov{perspective:800px;display:flex;justify-content:center;margin:4px 0 18px}
+.pcard .cov img{width:62%;aspect-ratio:450/660;object-fit:cover;border-radius:2px 6px 6px 2px;transform:rotateY(-14deg);transition:transform .6s cubic-bezier(.2,.8,.2,1);
+  box-shadow:inset 6px 0 8px rgba(0,0,0,.4),8px 14px 24px rgba(0,0,0,.6),2px 0 0 #e8dab6,4px 0 0 #cdb98f}
+.pcard:hover .cov img{transform:rotateY(-3deg) translateZ(14px)}
+.pcard .badge{align-self:flex-start;display:inline-block;padding:4px 11px;border-radius:99px;font:600 10.5px var(--sans,inherit);letter-spacing:.12em;text-transform:uppercase;color:#1c1206;background:linear-gradient(180deg,#f6dc96,#d0a24c);margin-bottom:10px}
+.pcard h3{font-size:clamp(22px,2.2vw,27px);color:var(--gold3);margin-bottom:8px;line-height:1.1}
+.pcard p{margin:0 0 16px;color:#d2cede;font-size:14px;line-height:1.55}
+.pfoot{margin-top:auto;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.pfoot .pr{display:flex;flex-direction:column;line-height:1.05;font-variant-numeric:lining-nums}
+.pfoot .pr b{font:700 28px var(--serif);color:var(--gold3)}.pfoot .pr b.q{font-size:19px}
+.pfoot .pr s{font:500 15px var(--serif);color:#a9a5ba;text-decoration-color:#e07a6a}
+.pfoot .pr small{font-size:11px;color:#a9a5ba;margin-top:4px}
+.pfoot .pr small.pm{color:#1c1206;background:linear-gradient(180deg,#f6dc96,#d0a24c);padding:2px 7px;border-radius:99px;letter-spacing:.08em;text-transform:uppercase;font-size:9.5px;align-self:flex-start}
+.pfoot .btn{min-height:44px;padding:.5em 1.4em}
+@media(max-width:900px){.pgrid{grid-template-columns:1fr;max-width:460px;margin:0 auto}}
+@media(prefers-reduced-motion:reduce){.pcard.hot::before{animation:none}}
 
 /* about */
 #pro-mene{}
@@ -423,10 +420,22 @@ footer{padding:60px 0 40px;border-top:1px solid rgba(232,200,122,.12);overflow:h
     </div>
     <div class="case" id="case"><div class="row" id="row1"></div><div class="board"></div><div class="row" id="row2"></div><div class="board"></div><div class="light"></div></div>
     <div class="libcap"><div class="info" aria-live="polite"><b id="lName">Йоль</b><span id="lSt">Випуск I · доступний</span><div class="lact"><button class="btn" id="lOpen">Відкрити журнал</button><div class="ybuy" id="lBuy"><button class="btn buy" data-buy="Журнал «Колесо року. Йоль» (PDF)" data-price="">Купити PDF</button><span class="price" id="yPrice"></span></div></div></div></div>
-    <div class="prod" id="zhurnal">
-      <div class="mock" aria-hidden="true"><div class="pb"><div class="pf"><i class="pfr"></i><div class="pic" id="prodIc"></div><b>Свічки</b><small>від Йолю до Старого Нового року</small><em>Наталія Журавель</em></div><div class="pp"></div><div class="ps"></div></div><div class="glow"></div></div>
-      <div class="ptx"><span class="badge">Доступно зараз · PDF-книга</span><h3>Свічки від Йолю до Старого Нового року</h3><p>PDF-книга про свічкові практики на зимові свята.</p></div>
-      <div class="pbuy"><div class="pr">Ціна за запитом</div><button class="btn big" data-buy="PDF-книга «Свічки від Йолю до Старого Нового року»">Купити PDF-книгу <span aria-hidden="true">→</span></button></div>
+    <div class="shop" id="zhurnal">
+      <div class="shophead"><span class="k">Крамниця</span><h2><span class="sk">PDF-книги і журнали</span></h2></div>
+      <div class="pgrid">
+        <article class="pcard hot"><div class="cov"><img src="img/svichky.jpg" alt="Обкладинка книги «Свічки від Йолю до Старого Нового року»" loading="lazy"></div>
+          <span class="badge">Сезон зараз · PDF-книга</span><h3>Свічки від Йолю до Старого Нового року</h3>
+          <p>Магічне закінчення року з 19 грудня до 13 січня. 13 свічок Йолю до Нового року, 12 свічок на новий рік і головні свічки періоду: на Йоль, новорічна і свічка вдячності. Склад трав, як зробити свічку і що купити.</p>
+          <div class="pfoot"><div class="pr"><b>585 грн</b><small>86 сторінок</small></div><button class="btn" data-buy="PDF-книга «Свічки від Йолю до Старого Нового року», 585 грн">Купити</button></div></article>
+        <article class="pcard"><div class="cov"><img src="img/yol.jpg" alt="Обкладинка журналу «Колесо року. Йоль»" loading="lazy"></div>
+          <span class="badge">Журнал · випуск I</span><h3>Колесо року. Йоль</h3>
+          <p>Перший випуск журналу: легенди найдовшої ночі, шанування Роду, вогонь і зелень, Святвечір і практики Йолю для сучасної людини. Його можна погортати прямо на сайті.</p>
+          <div class="pfoot"><div class="pr" id="yPrice2"></div><button class="btn" data-buy="Журнал «Колесо року. Йоль» (PDF)">Купити</button></div></article>
+        <article class="pcard"><div class="cov"><img src="img/solyar.jpg" alt="Обкладинка журналу «12 свічок на соляр»" loading="lazy"></div>
+          <span class="badge">Журнал · день народження</span><h3>12 свічок на соляр</h3>
+          <p>Як закласти новий рік життя від дня народження методом свічної магії. Головна свічка дня народження і 12 свічок на 12 сфер життя: кольори, трави і прості дії на кожен день, короткий травник.</p>
+          <div class="pfoot"><div class="pr"><b class="q">Ціна за запитом</b><small>62 сторінки</small></div><button class="btn" data-buy="Журнал «12 свічок на соляр»">Купити</button></div></article>
+      </div>
     </div>
     <div class="hcta">
       <button class="btn" data-book="Консультація таро">Записатися на консультацію</button>
@@ -664,8 +673,8 @@ const PROMO=Date.now()<Date.parse('2027-01-01T00:00:00+02:00'),YPRICE=PROMO?333:
 $('yPrice').innerHTML=PROMO?'<s>555 грн</s><b>333 грн</b><small>акція до Нового року</small>':'<b>555 грн</b>';
 document.querySelectorAll('[data-buy*="Йоль"]').forEach(b=>{b.dataset.buy=`Журнал «Колесо року. Йоль» (PDF), ${YPRICE} грн`});
 $('rBuy').textContent=`Купити PDF · ${YPRICE} грн`;
+$('yPrice2').innerHTML=PROMO?'<s>555 грн</s><b>333 грн</b><small class="pm">акція до Нового року</small>':'<b>555 грн</b><small>96 сторінок</small>';
 $('orn1').innerHTML=svg('<path d="M10 15h70M120 15h70"/><path d="M100 4l8 11-8 11-8-11z"/><circle cx="100" cy="15" r="2" fill="currentColor"/><circle cx="84" cy="15" r="1.5" fill="currentColor"/><circle cx="116" cy="15" r="1.5" fill="currentColor"/>',"0 0 200 30").replace('<svg','<svg class="orn"');
-$('prodIc').innerHTML=I.candle();
 /* ---------- читалка: журнал як стара книга ---------- */
 const PAGES=96,pad=n=>String(n).padStart(2,'0'),src=i=>`yol/p-${pad(i+1)}.jpg`;
 const rb=$('rb'),pL=$('pL'),pR=$('pR');
