@@ -470,6 +470,7 @@ section{position:relative}
 .inside .fmt{margin:0 0 var(--s-3);font-size:var(--fs-xs);color:#aeaac0;font-style:italic}
 .pfoot{margin-top:auto;display:flex;align-items:center;justify-content:space-between;gap:var(--s-3)}
 .pfoot .pr{display:flex;flex-direction:column;line-height:1.05;font-variant-numeric:lining-nums}
+.pfoot .pr .pv{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
 .pfoot .pr b{font:700 var(--fs-2xl) var(--serif);color:var(--gold3)}.pfoot .pr b.q{font-size:var(--fs-lg)}
 .pfoot .pr s{font:500 var(--fs-sm) var(--serif);color:var(--muted2);text-decoration-color:#e07a6a}
 .pfoot .pr small{font-size:var(--fs-2xs);color:var(--muted2);margin-top:var(--s-1)}
@@ -1013,12 +1014,12 @@ document.querySelectorAll('.cov[data-preview]').forEach(c=>{c.addEventListener('
 $('lOpen').onclick=()=>{if(VOLS[+$('lOpen').dataset.v||0].open)document.querySelector('.vol.ready').click()};
 showVol(0);
 
-/* ціна журналу Йоль: акція до Нового року (за Києвом) */
-const PROMO=Date.now()<Date.parse('2027-01-01T00:00:00+02:00'),YPRICE=PROMO?333:555;
-$('yPrice').innerHTML=PROMO?'<span class="pv"><s>555 грн</s><b>333 грн</b></span><small>акція до Нового року</small>':'<span class="pv"><b>555 грн</b></span>';
+/* ціна журналу Йоль: акція до 21.12 включно (за Києвом) */
+const PROMO=Date.now()<Date.parse('2026-12-22T00:00:00+02:00'),YPRICE=PROMO?333:555;
+$('yPrice').innerHTML=PROMO?'<span class="pv"><s>555 грн</s><b>333 грн</b></span><small>акція до 21 грудня</small>':'<span class="pv"><b>555 грн</b></span>';
 document.querySelectorAll('[data-buy*="Йоль"]').forEach(b=>{b.dataset.buy=`Журнал «Колесо року. Йоль» (PDF), ${YPRICE} грн`});
 $('rBuy').textContent=`Купити PDF · ${YPRICE} грн`;
-$('yPrice2').innerHTML=PROMO?'<s>555 грн</s><b>333 грн</b><small class="pm">акція до Нового року</small>':'<b>555 грн</b><small>96 сторінок</small>';
+$('yPrice2').innerHTML=PROMO?'<span class="pv"><s>555 грн</s><b>333 грн</b></span><small class="pm">акція до 21 грудня</small>':'<b>555 грн</b><small>96 сторінок</small>';
 $('orn1').innerHTML=svg('<path d="M10 15h70M120 15h70"/><path d="M100 4l8 11-8 11-8-11z"/><circle cx="100" cy="15" r="2" fill="currentColor"/><circle cx="84" cy="15" r="1.5" fill="currentColor"/><circle cx="116" cy="15" r="1.5" fill="currentColor"/>',"0 0 200 30").replace('<svg','<svg class="orn"');
 /* ---------- читалка: журнал як стара книга ---------- */
 const BOOKS={yol:{dir:'yol',n:48,r:.682,pv:1,t:'Уривок: Колесо року. Йоль',buy:`Журнал «Колесо року. Йоль» (PDF), ${YPRICE} грн`,bt:`Купити PDF · ${YPRICE} грн`,full:`Увесь журнал: 96 сторінок, PDF за ${YPRICE} грн.`},
