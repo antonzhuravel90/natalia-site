@@ -344,7 +344,8 @@ section{position:relative}
 
 /* contacts & footer */
 #kontakty{}
-.contact{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.contact{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+@media(max-width:860px){.contact{grid-template-columns:1fr}}
 @media(max-width:760px){.contact{grid-template-columns:1fr}}
 .cbox{all:unset;cursor:pointer;box-sizing:border-box;display:flex;flex-direction:column;gap:6px;padding:28px;border-radius:20px;border:1px solid rgba(232,200,122,.22);background:rgba(232,200,122,.04);transition:background .3s,transform .3s,border-color .3s}
 .cbox:hover,.cbox:focus-visible{background:rgba(232,200,122,.1);transform:translateY(-4px);border-color:rgba(232,200,122,.5)}
@@ -440,7 +441,7 @@ footer{padding:60px 0 40px;border-top:1px solid rgba(232,200,122,.12);overflow:h
     <div class="grid" id="grid"></div>
     <div class="steps rv">
       <div class="step"><b>1</b><div><h4>Оберіть послугу</h4><p>Натисніть «Записатися» на картці.</p></div></div>
-      <div class="step"><b>2</b><div><h4>Напишіть мені</h4><p>У Директ Інстаграму, з назвою послуги.</p></div></div>
+      <div class="step"><b>2</b><div><h4>Напишіть мені</h4><p>У Телеграм, з назвою послуги.</p></div></div>
       <div class="step"><b>3</b><div><h4>Узгодимо час</h4><p>Формат, день і час за Києвом.</p></div></div>
     </div>
   </div>
@@ -462,9 +463,9 @@ footer{padding:60px 0 40px;border-top:1px solid rgba(232,200,122,.12);overflow:h
 
 <section id="podarunok">
   <div class="wrap gift rv">
-    <div><div class="k">Подарунок</div><h2><span class="sk">7 схем розкладів</span></h2><p>Напишіть кодове слово мені в Інстаграм і отримайте їх безкоштовно.</p></div>
+    <div><div class="k">Подарунок</div><h2><span class="sk">7 схем розкладів</span></h2><p>Напишіть кодове слово мені в Телеграм і отримайте їх безкоштовно.</p></div>
     <div class="key">КЛЮЧ</div>
-    <button class="btn" data-link="instagram">Отримати 7 схем</button>
+    <button class="btn" data-link="telegram">Отримати 7 схем</button>
   </div>
 </section>
 
@@ -472,8 +473,9 @@ footer{padding:60px 0 40px;border-top:1px solid rgba(232,200,122,.12);overflow:h
   <div class="wrap">
     <div class="shead rv"><div><div class="k">Остання сторінка</div><h2 style="color:#f6ecd2"><span class="sk">Контакти</span></h2></div><p style="color:#c9c6d8">Пишіть, якщо хочете записатися, купити книгу чи поставити питання.</p></div>
     <div class="contact rv">
-      <button class="cbox" data-link="instagram"><b>Інстаграм</b><span>@natalia_zhyravel_ · пишіть у Директ для запису</span><i>Написати →</i></button>
-      <button class="cbox" data-link="telegram"><b>Телеграм-канал</b><span>THE WITCH INSTITUTE · практики, свята, анонси журналу</span><i>Підписатися →</i></button>
+      <button class="cbox" data-link="telegram"><b>Телеграм</b><span>@NataliaZhyravel · запис, покупка, питання</span><i>Написати →</i></button>
+      <button class="cbox" data-link="instagram"><b>Інстаграм</b><span>@natalia_zhyravel_ · можна написати в Директ</span><i>Написати →</i></button>
+      <button class="cbox" data-link="channel"><b>Телеграм-канал</b><span>THE WITCH INSTITUTE · практики, свята, анонси журналу</span><i>Підписатися →</i></button>
     </div>
   </div>
 </section>
@@ -491,10 +493,11 @@ footer{padding:60px 0 40px;border-top:1px solid rgba(232,200,122,.12);overflow:h
     <button class="x" data-close aria-label="Закрити">×</button>
     <div class="k" id="bmK">Запис</div>
     <h3 id="bmT">Консультація</h3>
-    <p>Натисніть кнопку: текст скопіюється, а Інстаграм відкриється. Вставте повідомлення в Директ і надішліть.</p>
+    <p>Текст нижче скопіюється сам. Відкриється чат з Наталею, вставте повідомлення і надішліть.</p>
     <div class="msg" id="bmMsg"></div>
     <div class="opts">
-      <button class="btn dark" data-link="instagram" id="copyGo">Скопіювати і відкрити Директ</button>
+      <button class="btn dark cgo" data-link="telegram">Написати в Телеграм</button>
+      <button class="btn line cgo" style="color:var(--ink)" data-link="instagram">Написати в Інстаграм</button>
     </div>
   </div>
 </div>
@@ -510,7 +513,7 @@ footer{padding:60px 0 40px;border-top:1px solid rgba(232,200,122,.12);overflow:h
 <script>
 {
 /* Посилання Наталі: порожні показують підказку */
-const LINKS={telegram:"https://t.me/THE_WITCH_INSTITUTE",instagram:"https://www.instagram.com/natalia_zhyravel_/",channel:"https://t.me/THE_WITCH_INSTITUTE"};
+const LINKS={telegram:"https://t.me/NataliaZhyravel",instagram:"https://www.instagram.com/natalia_zhyravel_/",channel:"https://t.me/THE_WITCH_INSTITUTE"};
 
 const svg=(b,vb="0 0 120 120")=>`<svg viewBox="${vb}" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" aria-hidden="true">${b}</svg>`;
 const P=(cx,cy,r,a)=>[(cx+r*Math.cos(a)).toFixed(1),(cy+r*Math.sin(a)).toFixed(1)];
@@ -747,7 +750,7 @@ document.addEventListener('click',e=>{
   if(t.closest('[data-close]')||t.classList.contains('modal')){const m=t.closest('.modal');if(m&&m.id=='bookModal'&&$('readerModal').classList.contains('show')){m.classList.remove('show');return}closeModals();return}
   if(t.closest('#mnav a'))closeNav();
 });
-document.addEventListener('click',e=>{if(e.target.closest('#copyGo')){try{navigator.clipboard.writeText(msg).then(()=>toast("Текст скопійовано, вставте його в Директ")).catch(()=>{})}catch(err){}}},true);
+document.addEventListener('click',e=>{if(e.target.closest('.cgo')){try{navigator.clipboard.writeText(msg).then(()=>toast("Текст скопійовано, вставте його в чат")).catch(()=>{})}catch(err){}}},true);
 addEventListener('keydown',e=>{
   if(e.key=="Escape"){closeModals();closeNav()}
 });
