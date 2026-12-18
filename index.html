@@ -989,50 +989,41 @@ function paintR(){
   $('rNum').textContent=sp==0?'Обкладинка':BK.pv?(Math.max(l,r)>=PAGES-1?'Кінець уривка':`Уривок · ${BK.n} сторінок`):two?(r<PAGES?`Сторінки ${l}–${r} з ${PAGES-1}`:`Сторінка ${l} з ${PAGES-1}`):(r==0?'Обкладинка':`Сторінка ${r} з ${PAGES-1}`);
   stacks();preload();
 }
-/* музика: народна колядка «Ой як же було ізпрежди віка» (запис Г. Коропніченко, Київщина, 1994), власне аранжування, синтез у браузері, без аудіофайлів */
-const MUS=(()=>{let on=false,out=null,rev=null,timer=null,t0=0,bar=0;
-  const N=n=>440*Math.pow(2,(n-69)/12);
-  /* мелодія за нотним записом (соль, бемоль у ключі), такти [нота, долі] */
-  const L1=[[[62,1],[65,.5],[64,.5],[67,.5],[65,.5],[67,1]],[[62,1],[67,1]],[[65,1],[64,1],[62,.5],[60,.5],[58,.5],[57,.5]],[[55,2],[55,1],[58,1]],[[57,4]]];
-  const L2=[[[62,1],[65,1],[67,.5],[65,.5],[67,1]],[[62,1],[67,1]],[[65,1],[64,1],[62,.5],[60,.5],[58,.5],[57,.5]],[[55,2],[55,1],[58,1]],[[55,4]]];
-  const MEL=[...L1,...L2];
-  const CH=[[43,[43,50,55,58]],[43,[43,50,55,58]],[41,[41,48,53,57]],[43,[43,50,55,58]],[38,[38,45,50,53]],
-            [43,[43,50,55,58]],[43,[43,50,55,58]],[41,[41,48,53,57]],[43,[43,50,55,58]],[43,[43,50,55,58]]];
-  const SC=[55,57,58,60,62,64,65,67,69,70,72,74,76,77,79];
-  const third=n=>{const i=SC.indexOf(n);return i>=2?SC[i-2]:n-3};
-  const Q=.56;
-  function graph(){if(out)return;out=actx.createGain();out.gain.value=0;out.connect(actx.destination);
-    rev=actx.createConvolver();const L=actx.sampleRate*3.2,ir=actx.createBuffer(2,L,actx.sampleRate);
-    for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<L;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/L,2.6)}
-    rev.buffer=ir;const wet=actx.createGain();wet.gain.value=.55;rev.connect(wet).connect(out)}
-  const send=(n,dry,wet)=>{const a=actx.createGain(),b=actx.createGain();a.gain.value=dry;b.gain.value=wet;n.connect(a).connect(out);n.connect(b).connect(rev)};
-  /* «голос»: два трохи розстроєні тони, вібрато і формантні фільтри на «а» */
-  function voice(f,t,len,v){const g=actx.createGain(),lf=actx.createOscillator(),ld=actx.createGain();lf.frequency.value=5.2;ld.gain.value=f*.006;lf.connect(ld);
-    const f1=actx.createBiquadFilter(),f2=actx.createBiquadFilter(),mix=actx.createGain();f1.type=f2.type='bandpass';f1.frequency.value=750;f2.frequency.value=1150;f1.Q.value=f2.Q.value=4;mix.gain.value=1.6;
-    [-4,4].forEach(dt=>{const o=actx.createOscillator();o.type='sawtooth';o.frequency.value=f;o.detune.value=dt;ld.connect(o.frequency);o.connect(f1);o.connect(f2);o.start(t);o.stop(t+len+.6)});
-    f1.connect(mix);f2.connect(mix);mix.connect(g);
-    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.12);g.gain.setValueAtTime(v,t+Math.max(.15,len-.1));g.gain.linearRampToValueAtTime(0,t+len+.45);
-    lf.start(t);lf.stop(t+len+.6);send(g,.7,.6)}
-  /* бандура: щипок, що швидко згасає */
-  function pluck(f,t,v){const g=actx.createGain(),o=actx.createOscillator(),o2=actx.createOscillator(),lp=actx.createBiquadFilter();o.type='triangle';o2.type='sine';o.frequency.value=f;o2.frequency.value=f*2.005;
-    lp.type='lowpass';lp.frequency.setValueAtTime(3200,t);lp.frequency.exponentialRampToValueAtTime(600,t+1.2);
-    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.004);g.gain.exponentialRampToValueAtTime(.0006,t+2.2);
-    const g2=actx.createGain();g2.gain.value=.35;o.connect(lp);o2.connect(g2).connect(lp);lp.connect(g);o.start(t);o2.start(t);o.stop(t+2.3);o2.stop(t+2.3);send(g,.8,.35)}
-  /* бурдон і тихий «хор» */
-  function drone(f,t,len,v){const g=actx.createGain(),lp=actx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=500;
-    [f,f*1.5].forEach(x=>{const o=actx.createOscillator();o.type='sawtooth';o.frequency.value=x;o.connect(lp);o.start(t);o.stop(t+len+.1)});
-    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.6);g.gain.setValueAtTime(v,t+len-.5);g.gain.linearRampToValueAtTime(0,t+len);lp.connect(g);send(g,.6,.5)}
-  function bell(f,t,v){const g=actx.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.005);g.gain.exponentialRampToValueAtTime(.0005,t+3);
-    [[1,1],[2.76,.3],[5.4,.12]].forEach(([m,a])=>{const o=actx.createOscillator(),k=actx.createGain();o.frequency.value=f*m;k.gain.value=a;o.connect(k).connect(g);o.start(t);o.stop(t+3.1)});send(g,.4,.8)}
-  function sched(){while(t0<actx.currentTime+.8){const b=bar%10,round=Math.floor(bar/10)%2,[root,ch]=CH[b],bt=MEL[b].reduce((x,[,d])=>x+d,0);let t=t0;
-      MEL[b].forEach(([n,d])=>{voice(N(n+12),t,d*Q,.05);if(round)voice(N(third(n)+12),t,d*Q,.026);t+=d*Q});
-      for(let k=0;k<bt;k++)pluck(N(ch[k%4]+12),t0+k*Q,k?.045:.07);
-      if(b%5==0)drone(N(root),t0,Q*18,.028);
-      if(b%5==4)bell(N(79+12),t0+Q,.03);
-      t0+=Q*bt;bar++}}
-  return{start(){if(!actx||on)return;graph();on=true;if(actx.state=='suspended')actx.resume();t0=actx.currentTime+.15;bar=0;
-      out.gain.cancelScheduledValues(actx.currentTime);out.gain.setValueAtTime(out.gain.value,actx.currentTime);out.gain.linearRampToValueAtTime(2.4,actx.currentTime+3);
-      sched();timer=setInterval(sched,150)},
+/* фон читалки: тихі звуки природи (вітер у лісі, потічок, вогонь у печі, рідкі пташки), синтез у браузері, без файлів */
+const MUS=(()=>{let on=false,out=null,nodes=[],timer=null,nb=null;
+  function noiseBuf(){if(nb)return nb;const L=actx.sampleRate*4;nb=actx.createBuffer(1,L,actx.sampleRate);const d=nb.getChannelData(0);let last=0;
+    for(let i=0;i<L;i++){const w=Math.random()*2-1;last=(last+.02*w)/1.02;d[i]=last*3.5}return nb}
+  function wnoise(){const L=actx.sampleRate*2,bf=actx.createBuffer(1,L,actx.sampleRate),d=bf.getChannelData(0);for(let i=0;i<L;i++)d[i]=Math.random()*2-1;return bf}
+  function loop(buf){const s=actx.createBufferSource();s.buffer=buf;s.loop=true;s.start();nodes.push(s);return s}
+  function lfo(freq,depth,target,base){const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=freq;g.gain.value=depth;o.connect(g).connect(target);target.value=base;o.start();nodes.push(o)}
+  function build(){out=actx.createGain();out.gain.value=0;out.connect(actx.destination);
+    /* вітер: коричневий шум, повільні пориви */
+    const w=loop(noiseBuf()),wf=actx.createBiquadFilter(),wg=actx.createGain();wf.type='bandpass';wf.Q.value=.7;lfo(.05,180,wf.frequency,420);
+    lfo(.08,.05,wg.gain,.11);w.connect(wf).connect(wg).connect(out);
+    /* потічок: тихий білий шум у верхах */
+    const r=loop(wnoise()),rf=actx.createBiquadFilter(),rf2=actx.createBiquadFilter(),rg=actx.createGain();rf.type='highpass';rf.frequency.value=1800;rf2.type='lowpass';rf2.frequency.value=6000;
+    lfo(.31,.006,rg.gain,.022);r.connect(rf).connect(rf2).connect(rg).connect(out)}
+  /* тріск поліна */
+  function crackle(t){const L=Math.floor(actx.sampleRate*(.004+Math.random()*.012)),bf=actx.createBuffer(1,L,actx.sampleRate),d=bf.getChannelData(0);
+    for(let i=0;i<L;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/L,2);const s=actx.createBufferSource(),f=actx.createBiquadFilter(),g=actx.createGain();
+    s.buffer=bf;f.type='bandpass';f.frequency.value=1500+Math.random()*2500;f.Q.value=1.2;g.gain.value=.05+Math.random()*.09;s.connect(f).connect(g).connect(out);s.start(t)}
+  /* пташка: кілька коротких свистів */
+  function bird(t){const base=2600+Math.random()*1600,n=2+Math.floor(Math.random()*4);
+    for(let k=0;k<n;k++){const o=actx.createOscillator(),g=actx.createGain(),st=t+k*(.11+Math.random()*.05),d=.07+Math.random()*.06;
+      o.frequency.setValueAtTime(base*(1+Math.random()*.1),st);o.frequency.exponentialRampToValueAtTime(base*(.7+Math.random()*.5),st+d);
+      g.gain.setValueAtTime(0,st);g.gain.linearRampToValueAtTime(.012,st+.01);g.gain.exponentialRampToValueAtTime(.0004,st+d);o.connect(g).connect(out);o.start(st);o.stop(st+d+.02)}}
+  /* сова вдалині, зрідка */
+  function owl(t){[0,.55,.85].forEach((dt,k)=>{const o=actx.createOscillator(),g=actx.createGain(),f=actx.createBiquadFilter(),st=t+dt,d=k==0?.45:.28;
+    o.type='sine';o.frequency.setValueAtTime(410,st);o.frequency.linearRampToValueAtTime(370,st+d);f.type='lowpass';f.frequency.value=900;
+    g.gain.setValueAtTime(0,st);g.gain.linearRampToValueAtTime(.018,st+.08);g.gain.linearRampToValueAtTime(0,st+d);o.connect(f).connect(g).connect(out);o.start(st);o.stop(st+d+.05)})}
+  let nextBird=0,nextOwl=0;
+  function sched(){const n=actx.currentTime;
+    for(let k=0;k<3;k++)if(Math.random()<.35)crackle(n+Math.random()*.4);
+    if(Math.random()<.04)for(let k=0;k<4;k++)crackle(n+k*.03+Math.random()*.05);
+    if(n>nextBird){bird(n+.1);nextBird=n+6+Math.random()*12}
+    if(n>nextOwl){if(nextOwl)owl(n+.2);nextOwl=n+28+Math.random()*30}}
+  return{start(){if(!actx||on)return;if(actx.state=='suspended')actx.resume();if(!out)build();on=true;const n=actx.currentTime;nextBird=n+3;nextOwl=n+15;
+      out.gain.cancelScheduledValues(n);out.gain.setValueAtTime(out.gain.value,n);out.gain.linearRampToValueAtTime(2.5,n+3);timer=setInterval(sched,400)},
     stop(){if(!on)return;on=false;clearInterval(timer);if(out){const n=actx.currentTime;out.gain.cancelScheduledValues(n);out.gain.setValueAtTime(out.gain.value,n);out.gain.linearRampToValueAtTime(0,n+.8)}},
     get on(){return on}}})();
 function audioOn(){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}if(!actx){try{actx=new(window.AudioContext||window.webkitAudioContext)()}catch(e){return false}}if(actx.state=='suspended')actx.resume();return true}
