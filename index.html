@@ -986,22 +986,18 @@ function paintR(){
   $('rNum').textContent=sp==0?'Обкладинка':BK.pv?(Math.max(l,r)>=PAGES-1?'Кінець уривка':`Уривок · ${BK.n} сторінок`):two?(r<PAGES?`Сторінки ${l}–${r} з ${PAGES-1}`:`Сторінка ${l} з ${PAGES-1}`):(r==0?'Обкладинка':`Сторінка ${r} з ${PAGES-1}`);
   stacks();preload();
 }
-/* музика: авторська колядка в дусі старого сільського співу (ре дорійський лад), синтез у браузері, без файлів */
+/* музика: народна колядка «Ой як же було ізпрежди віка» (запис Г. Коропніченко, Київщина, 1994), власне аранжування, синтез у браузері, без аудіофайлів */
 const MUS=(()=>{let on=false,out=null,rev=null,timer=null,t0=0,bar=0;
   const N=n=>440*Math.pow(2,(n-69)/12);
-  const D4=62,E4=64,F4=65,G4=67,A4=69,B4=71,C5=72,D5=74;
-  /* мелодія: 16 тактів по 3 долі, [нота, долі] */
-  const MEL=[
-    [[A4,1],[A4,1],[G4,1]],[[F4,1],[G4,1],[A4,1]],[[G4,1],[F4,1],[E4,1]],[[D4,3]],
-    [[F4,1],[G4,1],[A4,1]],[[C5,1],[B4,1],[A4,1]],[[G4,1],[A4,1],[F4,1]],[[E4,3]],
-    [[A4,1],[A4,1],[G4,1]],[[F4,1],[G4,1],[A4,1]],[[G4,1],[E4,1],[F4,1]],[[D4,3]],
-    [[D5,1],[C5,1],[A4,1]],[[B4,1],[A4,1],[G4,1]],[[F4,1.5],[E4,.5],[F4,1]],[[D4,3]]];
-  /* акорди по тактах: корінь і тризвук */
-  const CH=[[50,[50,57,62,65]],[48,[48,55,60,64]],[48,[48,55,64,67]],[50,[50,57,62,65]],
-            [53,[53,60,65,69]],[48,[48,55,64,67]],[46,[46,53,62,65]],[45,[45,52,61,64]],
-            [50,[50,57,62,65]],[48,[48,55,60,64]],[48,[48,55,64,67]],[50,[50,57,62,65]],
-            [46,[46,53,62,65]],[43,[43,50,59,62]],[45,[45,52,57,61]],[50,[50,57,62,65]]];
-  const Q=.66;
+  /* мелодія за нотним записом (соль, бемоль у ключі), такти [нота, долі] */
+  const L1=[[[62,1],[65,.5],[64,.5],[67,.5],[65,.5],[67,1]],[[62,1],[67,1]],[[65,1],[64,1],[62,.5],[60,.5],[58,.5],[57,.5]],[[55,2],[55,1],[58,1]],[[57,4]]];
+  const L2=[[[62,1],[65,1],[67,.5],[65,.5],[67,1]],[[62,1],[67,1]],[[65,1],[64,1],[62,.5],[60,.5],[58,.5],[57,.5]],[[55,2],[55,1],[58,1]],[[55,4]]];
+  const MEL=[...L1,...L2];
+  const CH=[[43,[43,50,55,58]],[43,[43,50,55,58]],[41,[41,48,53,57]],[43,[43,50,55,58]],[38,[38,45,50,53]],
+            [43,[43,50,55,58]],[43,[43,50,55,58]],[41,[41,48,53,57]],[43,[43,50,55,58]],[43,[43,50,55,58]]];
+  const SC=[55,57,58,60,62,64,65,67,69,70,72,74,76,77,79];
+  const third=n=>{const i=SC.indexOf(n);return i>=2?SC[i-2]:n-3};
+  const Q=.56;
   function graph(){if(out)return;out=actx.createGain();out.gain.value=0;out.connect(actx.destination);
     rev=actx.createConvolver();const L=actx.sampleRate*3.2,ir=actx.createBuffer(2,L,actx.sampleRate);
     for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<L;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/L,2.6)}
@@ -1025,12 +1021,12 @@ const MUS=(()=>{let on=false,out=null,rev=null,timer=null,t0=0,bar=0;
     g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.6);g.gain.setValueAtTime(v,t+len-.5);g.gain.linearRampToValueAtTime(0,t+len);lp.connect(g);send(g,.6,.5)}
   function bell(f,t,v){const g=actx.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.005);g.gain.exponentialRampToValueAtTime(.0005,t+3);
     [[1,1],[2.76,.3],[5.4,.12]].forEach(([m,a])=>{const o=actx.createOscillator(),k=actx.createGain();o.frequency.value=f*m;k.gain.value=a;o.connect(k).connect(g);o.start(t);o.stop(t+3.1)});send(g,.4,.8)}
-  function sched(){while(t0<actx.currentTime+.8){const b=bar%16,round=Math.floor(bar/16)%2,[root,ch]=CH[b];let t=t0;
-      MEL[b].forEach(([n,d])=>{voice(N(n),t,d*Q,.05);if(round)voice(N(n-3-(n%12==2||n%12==7?1:0)),t,d*Q,.028);t+=d*Q});
-      ch.forEach((n,k)=>pluck(N(n),t0+k*Q*.75,.07-k*.008));pluck(N(ch[2]),t0+Q*2.25,.04);
-      if(b%4==0)drone(N(root-12),t0,Q*12,.028);
-      if(b%8==3||b%8==7)bell(N(D5+12),t0+Q*2,.03);
-      t0+=Q*3;bar++}}
+  function sched(){while(t0<actx.currentTime+.8){const b=bar%10,round=Math.floor(bar/10)%2,[root,ch]=CH[b],bt=MEL[b].reduce((x,[,d])=>x+d,0);let t=t0;
+      MEL[b].forEach(([n,d])=>{voice(N(n+12),t,d*Q,.05);if(round)voice(N(third(n)+12),t,d*Q,.026);t+=d*Q});
+      for(let k=0;k<bt;k++)pluck(N(ch[k%4]+12),t0+k*Q,k?.045:.07);
+      if(b%5==0)drone(N(root),t0,Q*18,.028);
+      if(b%5==4)bell(N(79+12),t0+Q,.03);
+      t0+=Q*bt;bar++}}
   return{start(){if(!actx||on)return;graph();on=true;if(actx.state=='suspended')actx.resume();t0=actx.currentTime+.15;bar=0;
       out.gain.cancelScheduledValues(actx.currentTime);out.gain.setValueAtTime(out.gain.value,actx.currentTime);out.gain.linearRampToValueAtTime(2.4,actx.currentTime+3);
       sched();timer=setInterval(sched,150)},
