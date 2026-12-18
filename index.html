@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<script>if(/[?&]read=1/.test(location.search))document.documentElement.classList.add('readonly')</script>
 <title>Наталія Журавель. Таро, свічкова магія, енергопрактики</title>
 <meta name="claude:search" content="Сайт таролога з 3D-книгою на першому екрані: при прокрутці обкладинка відкривається і сторінки гортаються. Далі розділи з послугами і кнопками запису, полиця випусків журналу про свята колеса року з читалкою, сторінка про автора і контакти. Темна нічна сцена з золотим пилом, кремові сторінки, темно-зелений і золотий.">
 <meta name="description" content="Наталія Журавель: таролог, практик свічкової магії, енергопрактик. Консультації таро, діагностика, рунічні чистки і захисти, робота з родом, медитації, соляр, журнал «Колесо року».">
@@ -20,8 +21,22 @@
 }
 *{box-sizing:border-box;min-width:0}
 html{scroll-behavior:smooth;scroll-padding-top:100px}
-body{margin:0;background:#081634 linear-gradient(180deg,#0a1c46 0%,#081738 40%,#06112b 100%) fixed;color:#efe4c8;font:16px/1.6 var(--sans);overflow-x:clip;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#081634;color:#efe4c8;font:16px/1.6 var(--sans);overflow-x:clip;-webkit-tap-highlight-color:transparent}
 #sky{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+#skybg{position:fixed;inset:0;z-index:0;pointer-events:none;background:linear-gradient(180deg,var(--s1,#0a1c46) 0%,var(--s2,#081738) 55%,var(--s3,#06112b) 100%)}
+#skybg .glow{position:absolute;left:var(--gx,80%);top:var(--gy,12%);width:70vmax;height:70vmax;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle,var(--gc,rgba(255,220,150,0)) 0%,transparent 60%)}
+.hills .win{opacity:var(--win,1);filter:drop-shadow(0 0 4px #ffb347)}
+.hills{position:absolute;left:0;right:0;bottom:0;width:100%;height:24vh;min-height:150px;display:block}
+html.dawn .sun{top:200px}
+.sun{display:none}
+html.day .moon,html.dawn .moon{display:none}
+html.day .sun,html.dawn .sun{display:block}
+.sun{position:absolute;right:6vw;top:84px;width:clamp(80px,10vw,140px);aspect-ratio:1;pointer-events:none;border-radius:50%;
+  background:radial-gradient(circle at 40% 38%,#fffbe6,#ffe7a3 45%,#f7c463 75%,#e9a443);box-shadow:0 0 40px 10px rgba(255,214,130,.55),0 0 120px 50px rgba(255,200,110,.25)}
+html.dawn .sun{background:radial-gradient(circle at 40% 38%,#fff1d6,#ffc98a 50%,#f29a5c);box-shadow:0 0 50px 14px rgba(255,170,100,.5),0 0 140px 60px rgba(255,140,90,.25)}
+html.day .htop h1,html.day .shead h2,html.dawn .htop h1{filter:drop-shadow(0 2px 10px rgba(5,15,40,.45))}
+html.day p,html.day .k{text-shadow:0 1px 8px rgba(5,15,40,.35)}
+@media(max-width:760px){.sun{width:60px;top:72px;right:10px}}
 main,footer{position:relative;z-index:1}
 header{z-index:50}
 a{color:inherit}
@@ -29,7 +44,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 h1,h2,h3{font-family:var(--serif);font-weight:500;line-height:1.05;margin:0}
 h1,h2{font-family:"Cormorant Infant",var(--serif);font-style:italic;font-weight:500}
 h1>span.sk,h2>span.sk{display:inline-block;transform:skewX(12deg)}
-h1>span.sk{background:inherit;-webkit-background-clip:text;background-clip:text;color:transparent;padding:0 .08em}
+h1>span.sk{display:inline;transform:none}
+.htop h1{display:inline-block;transform:skewX(12deg);padding:0 .1em}
 p{margin:0 0 .9em}
 .wrap{max-width:1240px;margin:0 auto;padding:0 clamp(16px,4vw,40px)}
 
@@ -82,7 +98,7 @@ nav.main a:hover,nav.main a.on{background:rgba(232,200,122,.1);color:var(--gold3
   background:linear-gradient(180deg,#0e0703,#1d1008 70%,#26150a);box-shadow:inset 0 18px 26px rgba(0,0,0,.75),inset 10px 0 18px rgba(0,0,0,.5),inset -10px 0 18px rgba(0,0,0,.5)}
 .board{position:relative;height:15px;margin:0 -4px 14px;background:linear-gradient(180deg,#80562a,#5a3818 45%,#2e1a09);box-shadow:0 8px 12px rgba(0,0,0,.55);border-radius:1px}
 .board:last-child{margin-bottom:0}
-.sp{flex:none;position:relative;width:var(--sw);height:var(--sh);border-radius:4px 4px 2px 2px/7px 7px 2px 2px;transform-origin:100% 100%;transform-style:preserve-3d;
+.sp{flex:none;position:relative;width:var(--sw);height:var(--sh);border-radius:4px 4px 2px 2px/7px 7px 2px 2px;transform-origin:100% 100%;transform-style:flat;
   background:
    linear-gradient(rgba(0,0,0,var(--dk,0)),rgba(0,0,0,var(--dk,0))),
    linear-gradient(180deg,rgba(255,240,210,.10),transparent 3%,transparent 96%,rgba(0,0,0,.35)),
@@ -126,7 +142,9 @@ nav.main a:hover,nav.main a.on{background:rgba(232,200,122,.1);color:var(--gold3
 @keyframes pulse2{0%,100%{opacity:.35}50%{opacity:1}}
 .vol.pull{transition:transform .6s cubic-bezier(.5,0,.3,1),opacity .6s;transform:translateZ(240px) translateY(-40px) rotateZ(4deg) rotateY(-75deg);opacity:0}
 .gap{flex:none}
+.sp .side,.sp .top{display:none}
 .vol .side,.vol .top{opacity:0;transition:opacity .25s}
+@media(hover:hover){.vol:hover,.vol.pull{transform-style:preserve-3d}.vol:hover .side,.vol:hover .top,.vol.pull .side,.vol.pull .top{display:block}}
 .vol:hover .side,.vol:focus-visible .side,.vol.on .side,.vol.pull .side{opacity:1}
 .sp.lean{transform:rotateZ(var(--ln));transform-origin:var(--lo) 100%}
 .libcap{position:relative;z-index:3;display:flex;align-items:center;justify-content:center;gap:16px;margin-top:22px;text-align:center}
@@ -145,6 +163,15 @@ nav.main a:hover,nav.main a.on{background:rgba(232,200,122,.1);color:var(--gold3
 .ybuy.hide{display:none}
 .rtop .rbuy{background:linear-gradient(180deg,#f0d48e,#c99a48);color:#1c1206;border-color:transparent;font-weight:600}
 #bookModal{z-index:95}
+.rstage{display:flex;justify-content:center;max-width:100vw}
+.reader.zoom .rstage{position:fixed;left:0;right:0;top:62px;bottom:76px;overflow:auto;-webkit-overflow-scrolling:touch;display:block;max-width:none;padding:24px}
+.reader.zoom .rb{margin:0 auto;touch-action:auto}
+.reader.zoom .rctl{position:fixed;left:0;right:0;bottom:12px;z-index:4;flex-wrap:nowrap}.reader.zoom .rctl input{display:none}
+@media(hover:none) and (pointer:coarse){#fsReader,#sndBtn{display:none!important}}
+.reader.zoom .rb.closed{transform:none}
+html.readonly body>*:not(#readerModal):not(#bookModal):not(#toast):not(script){display:none!important}
+html.readonly #readerModal{display:flex}
+@media(max-width:600px){.rtop{left:10px;gap:6px}.rtop .fsb{padding:0 10px}}
 .modal.reader{padding:62px 0 0;background:radial-gradient(ellipse at 50% 40%,#1a1209,#07050a 75%)}
 .hcta{position:relative;z-index:3;display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:26px}
 
@@ -152,7 +179,7 @@ nav.main a:hover,nav.main a.on{background:rgba(232,200,122,.1);color:var(--gold3
 
 /* читалка: стара книга */
 .reader{padding:58px 0 0;flex-direction:column;gap:14px;background:radial-gradient(ellipse at 50% 40%,#1a1209,#07050a 75%)}
-.rb{position:relative;width:calc(var(--pw)*2);height:var(--ph);transition:transform .7s cubic-bezier(.4,.1,.3,1);touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.rb{position:relative;width:calc(var(--pw)*2);height:var(--ph);transition:transform .7s cubic-bezier(.4,.1,.3,1);touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none}
 .rb.one{width:var(--pw)}
 .rb.closed{transform:translateX(calc(var(--pw)*-.5))}
 .rb .bd2{position:absolute;inset:-16px -18px -18px;border-radius:8px;background:
@@ -402,7 +429,7 @@ footer{padding:60px 0 40px;border-top:1px solid rgba(232,200,122,.12);overflow:h
 </head>
 <body>
 
-<canvas id="sky" aria-hidden="true"></canvas>
+<div id="skybg" aria-hidden="true"><i class="glow"></i><svg class="hills" id="hills" viewBox="0 0 1600 300" preserveAspectRatio="xMidYMax slice"></svg></div><canvas id="sky" aria-hidden="true"></canvas>
 <header id="hdr">
   <div class="wrap hbar">
     <a class="logo" href="#top" id="logo"><svg viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="3"><circle cx="60" cy="60" r="44"/><circle cx="60" cy="60" r="10"/><path d="M60 16v34M60 70v34M16 60h34M70 60h34M29 29l24 24M67 67l24 24M91 29L67 53M53 67L29 91"/></svg>Наталія Журавель</a>
@@ -423,10 +450,9 @@ footer{padding:60px 0 40px;border-top:1px solid rgba(232,200,122,.12);overflow:h
 
 <main>
 <section id="top" class="hero">
-  <div class="moon" aria-hidden="true"><svg viewBox="0 0 100 100"><defs><radialGradient id="mg" cx="35%" cy="35%" r="75%"><stop offset="0" stop-color="#fffbe9"/><stop offset=".5" stop-color="#f3e3b2"/><stop offset="1" stop-color="#cfb27a"/></radialGradient></defs><path d="M62 6a46 46 0 1 0 32 74A38 38 0 1 1 62 6z" fill="url(#mg)"/></svg></div>
+  <div class="sun" aria-hidden="true"></div><div class="moon" aria-hidden="true"><svg viewBox="0 0 100 100"><defs><radialGradient id="mg" cx="35%" cy="35%" r="75%"><stop offset="0" stop-color="#fffbe9"/><stop offset=".5" stop-color="#f3e3b2"/><stop offset="1" stop-color="#cfb27a"/></radialGradient></defs><path d="M62 6a46 46 0 1 0 32 74A38 38 0 1 1 62 6z" fill="url(#mg)"/></svg></div>
   <div class="wrap">
     <div class="htop">
-      <div class="kick">Журнал Наталії Журавель</div>
       <h1><span class="sk">Колесо року</span></h1>
       <div id="orn1"></div>
       <p>Вісім випусків, по одному до кожного свята року. Натисніть на корінець «Йоль», щоб відкрити перший випуск.</p>
@@ -532,8 +558,8 @@ footer{padding:60px 0 40px;border-top:1px solid rgba(232,200,122,.12);overflow:h
 
 <div class="modal reader" id="readerModal" role="dialog" aria-modal="true" aria-label="Журнал Колесо року. Йоль">
   <button class="x" data-close aria-label="Закрити">×</button>
-  <div class="rtop"><button class="fsb" id="fsReader">На весь екран</button><button class="fsb rbuy" data-buy="Журнал «Колесо року. Йоль» (PDF)" id="rBuy">Купити PDF</button><button class="fsb" id="sndBtn" aria-pressed="false">Звук вимк.</button></div>
-  <div class="rb" id="rb"><div class="bd2"></div><div class="stk stkL" id="stkL"></div><div class="stk stkR" id="stkR"></div><div class="rp L" id="pL"></div><div class="rp R" id="pR"></div></div>
+  <div class="rtop"><button class="fsb" id="fsReader">На весь екран</button><button class="fsb rbuy" data-buy="Журнал «Колесо року. Йоль» (PDF)" id="rBuy">Купити PDF</button><button class="fsb" id="zoomBtn" aria-pressed="false">Збільшити</button><button class="fsb" id="sndBtn" aria-pressed="false">Звук вимк.</button></div>
+  <div class="rstage" id="rstage"><div class="rb" id="rb"><div class="bd2"></div><div class="stk stkL" id="stkL"></div><div class="stk stkR" id="stkR"></div><div class="rp L" id="pL"></div><div class="rp R" id="pR"></div></div></div>
   <div class="rctl"><button id="rPrev" aria-label="Назад">‹</button><input type="range" id="rRange" min="0" max="48" value="0" aria-label="Сторінка"><span id="rNum">Обкладинка</span><button id="rNext" aria-label="Далі">›</button></div>
 </div>
 <div id="toast" role="status"></div>
@@ -594,9 +620,38 @@ function makeBook(holder,cfg){
 }
 
 const $=i=>document.getElementById(i);
-const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches,MOB=matchMedia('(hover:none) and (pointer:coarse)').matches,READ=/[?&]read=1/.test(location.search);
 
-/* нічне небо: зірки і золотий пил на все тло сайту */
+/* небо за місцевим часом відвідувача: день, світанок, захід, ніч */
+const SKYK=[[0,'#050b1f','#081738','#0b1a3e',1],[4.5,'#060d24','#0b1a40','#121f48',1],[5.8,'#14214a','#3b3f6e','#8a6a7a',.6],[6.8,'#2c5490','#b98a7e','#f2b884',.15],[8,'#1f5594','#3d78bb','#86b0dc',0],[12,'#174b8e','#2f6aae','#78a5d6',0],[16.5,'#1b4a88','#3a6cab','#9db4cc',0],[18.6,'#283d77','#a86d6d','#f0a868',.1],[19.8,'#16204e','#3d3163','#8c5262',.5],[21,'#070f2a','#0b1a42','#14204a',1],[24,'#050b1f','#081738','#0b1a3e',1]];
+const hx=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),mixc=(a,b,t)=>{const A=hx(a),B=hx(b);return `rgb(${A.map((v,i)=>Math.round(v+(B[i]-v)*t)).join(',')})`};
+let NIGHT=1;
+function skyTime(){
+  const q=new URLSearchParams(location.search).get('t');const d=new Date();let h=q!==null?+q:d.getHours()+d.getMinutes()/60;
+  let i=0;while(i<SKYK.length-2&&h>=SKYK[i+1][0])i++;const a=SKYK[i],b=SKYK[i+1],t=(h-a[0])/(b[0]-a[0]);
+  const r=document.documentElement.style;r.setProperty('--s1',mixc(a[1],b[1],t));r.setProperty('--s2',mixc(a[2],b[2],t));r.setProperty('--s3',mixc(a[3],b[3],t));
+  NIGHT=a[4]+(b[4]-a[4])*t;
+  const s3=mixc(a[3],b[3],t),dk=c=>{const m=c.match(/\d+/g).map(Number);return m};
+  r.setProperty('--h1',mixc(a[3],'#2a3d3a',.55+.25*NIGHT));r.setProperty('--h2',mixc(a[3],'#1d2e28',.72+.2*NIGHT));r.setProperty('--h3',mixc(a[3],'#0f1a16',.86+.1*NIGHT));
+  r.setProperty('--win',String(NIGHT));
+  const ph=h>=7&&h<18.3?'day':(h>=5.6&&h<7)||(h>=18.3&&h<20)?'dawn':'night';
+  document.documentElement.classList.remove('day','dawn','night');document.documentElement.classList.add(ph);
+  const g=ph=='night'?'rgba(150,170,255,.10)':ph=='dawn'?'rgba(255,170,110,.35)':'rgba(255,230,170,.30)';
+  r.setProperty('--gc',g);r.setProperty('--gy',ph=='dawn'?'30%':'12%');
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content',mixc(a[1],b[1],t));
+}
+
+/* пагорби з ялинками і хатинкою, як горизонт */
+(function(){const S=document.getElementById('hills');let R=11;const rnd2=()=>(R=(R*16807)%2147483647)/2147483647;
+ const hill=(base,amp,f,ph)=>{let d=`M0 300 L0 ${base}`;for(let x=0;x<=1600;x+=40)d+=` L${x} ${(base-amp*Math.sin(x/f+ph)-amp*.5*Math.sin(x/(f*.47)+ph*2)).toFixed(1)}`;return d+' L1600 300Z'};
+ const trees=(base,amp,f,ph,n,hmin,hmax)=>{let d='';for(let k=0;k<n;k++){const x=rnd2()*1600,y=base-amp*Math.sin(x/f+ph)-amp*.5*Math.sin(x/(f*.47)+ph*2)+4,h=hmin+rnd2()*(hmax-hmin),w=h*.36;
+   d+=`M${x.toFixed(0)} ${(y-h).toFixed(0)} L${(x+w*.55).toFixed(0)} ${(y-h*.55).toFixed(0)} L${(x+w*.3).toFixed(0)} ${(y-h*.55).toFixed(0)} L${(x+w).toFixed(0)} ${y.toFixed(0)} L${(x-w).toFixed(0)} ${y.toFixed(0)} L${(x-w*.3).toFixed(0)} ${(y-h*.55).toFixed(0)} L${(x-w*.55).toFixed(0)} ${(y-h*.55).toFixed(0)}Z `}return d};
+ S.innerHTML=`<path fill="var(--h1)" d="${hill(170,26,190,1)}"/><path fill="var(--h2)" d="${hill(205,22,150,2.4)}${trees(205,22,150,2.4,26,18,34)}"/>
+ <g fill="var(--h3)"><path d="${hill(245,16,120,4)}${trees(245,16,120,4,46,26,58)}"/><path d="M1180 222 l22 -18 l22 18 v22 h-44z"/></g>
+ <rect class="win" x="1196" y="226" width="7" height="7" fill="#ffcf73"/><rect class="win" x="1208" y="226" width="7" height="7" fill="#ffcf73"/>`;
+})();
+skyTime();setInterval(skyTime,60000);
+/* зірки і золотий пил на все тло сайту */
 const cv=$('sky'),cx=cv.getContext('2d');let stars=[],motes=[],starLayer=null,last=0;
 function sizeSky(){
   const d=Math.min(devicePixelRatio||1,1.5),w=innerWidth,h=innerHeight;
@@ -611,11 +666,11 @@ function sky(t){
   if(!RM)requestAnimationFrame(sky);
   if(document.hidden||(t-last<33&&!RM))return;last=t;
   const w=innerWidth,h=innerHeight;
-  cx.clearRect(0,0,w,h);cx.drawImage(starLayer,0,0,w,h);
-  for(const s of stars){const a=.25+.75*Math.abs(Math.sin(t*s.sp+s.ph));cx.globalAlpha=a;cx.fillStyle='#eef2ff';cx.beginPath();cx.arc(s.x,s.y,s.r,0,6.283);cx.fill();
+  cx.clearRect(0,0,w,h);if(NIGHT>.02){cx.globalAlpha=NIGHT;cx.drawImage(starLayer,0,0,w,h)}
+  for(const s of (NIGHT>.02?stars:[])){const a=(.25+.75*Math.abs(Math.sin(t*s.sp+s.ph)))*NIGHT;cx.globalAlpha=a;cx.fillStyle='#eef2ff';cx.beginPath();cx.arc(s.x,s.y,s.r,0,6.283);cx.fill();
     if(s.r>1.4){cx.globalAlpha=a*.35;cx.fillRect(s.x-s.r*4,s.y-.3,s.r*8,.6);cx.fillRect(s.x-.3,s.y-s.r*4,.6,s.r*8)}}
   for(const m of motes){m.y-=m.v;m.x+=Math.sin(t/2000+m.ph)*.2;if(m.y<-5){m.y=h+5;m.x=Math.random()*w}
-    cx.globalAlpha=.3+.4*Math.sin(t/700+m.ph);cx.fillStyle='#f0ce80';cx.beginPath();cx.arc(m.x,m.y,m.r,0,6.283);cx.fill()}
+    cx.globalAlpha=(.3+.4*Math.sin(t/700+m.ph))*(NIGHT>.5?1:.75);cx.fillStyle=NIGHT>.5?'#f0ce80':'#fff3d0';cx.beginPath();cx.arc(m.x,m.y,m.r,0,6.283);cx.fill()}
   cx.globalAlpha=1;
 }
 
@@ -681,7 +736,7 @@ function showVol(i){const v=VOLS[i];$('lName').textContent=v.n;$('lSt').textCont
 document.querySelectorAll('.vol').forEach(el=>{const i=+el.dataset.v;
   el.addEventListener('pointerenter',()=>showVol(i));el.addEventListener('focus',()=>showVol(i));
   el.addEventListener('pointerleave',()=>{if(!el.matches(':focus'))showVol(0)});
-  const act=()=>{if(VOLS[i].open){if(RM){openReader();return}el.classList.add('pull');setTimeout(()=>{openReader();setTimeout(()=>el.classList.remove('pull'),600)},480)}else{showVol(i);el.classList.add('on');setTimeout(()=>el.classList.remove('on'),900);toast(`Випуск «${VOLS[i].n}» очікується ${VOLS[i].d}`)}};
+  const act=()=>{if(VOLS[i].open){if(MOB&&!READ){const w=window.open(location.pathname+'?read=1','_blank');if(w)return}if(RM){openReader();return}el.classList.add('pull');setTimeout(()=>{openReader();setTimeout(()=>el.classList.remove('pull'),600)},480)}else{showVol(i);el.classList.add('on');setTimeout(()=>el.classList.remove('on'),900);toast(`Випуск «${VOLS[i].n}» очікується ${VOLS[i].d}`)}};
   el.addEventListener('click',act);el.addEventListener('keydown',e=>{if(e.key=='Enter'||e.key==' '){e.preventDefault();act()}});
 });
 $('lOpen').onclick=()=>{if(VOLS[+$('lOpen').dataset.v||0].open)document.querySelector('.vol.ready').click()};
@@ -697,7 +752,7 @@ $('orn1').innerHTML=svg('<path d="M10 15h70M120 15h70"/><path d="M100 4l8 11-8 1
 /* ---------- читалка: журнал як стара книга ---------- */
 const PAGES=96,pad=n=>String(n).padStart(2,'0'),src=i=>`yol/p-${pad(i+1)}.jpg`;
 const rb=$('rb'),pL=$('pL'),pR=$('pR');
-let two=true,sp=0,busy=false,pw=400,sound=false,actx=null;
+let two=true,sp=0,busy=false,pw=400,sound=false,actx=null,ZOOM=1,pts=0;
 const leftOf=s=>two?(s==0?-1:2*s-1):-1, rightOf=s=>two?(s==0?0:2*s):s;
 const maxS=()=>two?Math.ceil(PAGES/2):PAGES-1;
 function face(i){if(i<0||i>=PAGES)return '<div class="blankp"></div><div class="age"></div>';
@@ -706,7 +761,7 @@ function preload(){const s=sp;for(let k=-2;k<=4;k++){const a=leftOf(s+k),b=right
 function sizeReader(){
   const W=innerWidth,H=innerHeight,was=two;two=W>H*1.05&&W>=600;
   pw=two?Math.min((W-70)/2,(H-170)*.682):Math.min(W-40,(H-180)*.682);
-  rb.style.setProperty('--pw',pw+'px');rb.style.setProperty('--ph',pw/.682+'px');
+  pw*=ZOOM;rb.style.setProperty('--pw',pw+'px');rb.style.setProperty('--ph',pw/.682+'px');
   rb.classList.toggle('one',!two);
   if(was!==two){sp=two?Math.ceil(rightOf(sp)/2):(sp==0?0:2*sp-1);sp=Math.max(0,Math.min(sp,maxS()))}
   $('rRange').max=maxS();
@@ -741,16 +796,22 @@ async function turnR(dir){if(busy)return;if(dir>0&&sp>=maxS())return;if(dir<0&&s
 $('rPrev').onclick=()=>turnR(-1);$('rNext').onclick=()=>turnR(1);
 $('rRange').addEventListener('input',e=>{if(busy)return;sp=+e.target.value;paintR()});
 let rx=null,ry=0,rmoved=false;
-rb.addEventListener('pointerdown',e=>{rx=e.clientX;ry=e.clientY;rmoved=false});
-rb.addEventListener('pointerup',e=>{if(rx==null)return;const dx=e.clientX-rx,dy=e.clientY-ry;rx=null;
+const vzoom=()=>ZOOM>1||(window.visualViewport&&visualViewport.scale>1.05);
+rb.addEventListener('pointerdown',e=>{pts++;if(pts>1||vzoom()){rx=null;return}rx=e.clientX;ry=e.clientY;rmoved=false});
+rb.addEventListener('pointercancel',()=>{pts=Math.max(0,pts-1);rx=null});
+rb.addEventListener('pointerup',e=>{pts=Math.max(0,pts-1);if(rx==null||vzoom())return;const dx=e.clientX-rx,dy=e.clientY-ry;rx=null;
   if(Math.abs(dx)>40&&Math.abs(dx)>Math.abs(dy)){rmoved=true;turnR(dx<0?1:-1);return}
   const r=rb.getBoundingClientRect(),x=(e.clientX-r.left)/r.width;
   if(two&&sp==0){turnR(1);return}
   turnR(x>=.5?1:-1)});
 $('sndBtn').onclick=()=>{sound=!sound;if(sound&&!actx){try{actx=new(window.AudioContext||window.webkitAudioContext)()}catch(e){sound=false}}if(actx&&actx.state=='suspended')actx.resume();$('sndBtn').textContent=sound?'Звук увімк.':'Звук вимк.';$('sndBtn').setAttribute('aria-pressed',sound);if(sound)rustle(500)};
+function setZoom(z){ZOOM=z;$('readerModal').classList.toggle('zoom',z>1);$('zoomBtn').textContent=z>1?'Зменшити':'Збільшити';$('zoomBtn').setAttribute('aria-pressed',z>1);sizeReader();paintR();
+  if(z>1){const st=$('rstage');requestAnimationFrame(()=>{st.scrollLeft=(st.scrollWidth-st.clientWidth)/2;st.scrollTop=0})}}
+$('zoomBtn').onclick=()=>setZoom(ZOOM>1?1:2.2);
+let lastTap=0;rb.addEventListener('dblclick',e=>{e.preventDefault();setZoom(ZOOM>1?1:2.2)});
 let fsByUs=false;
 async function openReader(){
-  sp=0;sizeReader();paintR();openModal('readerModal');
+  setZoom(1);sp=0;sizeReader();paintR();openModal('readerModal');
   try{if(!document.fullscreenElement&&document.documentElement.requestFullscreen){await document.documentElement.requestFullscreen();fsByUs=true}}catch(e){}
   setTimeout(()=>{sizeReader();paintR();setTimeout(()=>{if(sp==0)turnR(1)},450)},250);
 }
@@ -765,7 +826,7 @@ const toastEl=$('toast');let tt;
 function toast(m){toastEl.textContent=m;toastEl.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>toastEl.classList.remove('show'),3200)}
 let lastFocus=null;
 function openModal(id){lastFocus=document.activeElement;const m=$(id);m.classList.add('show');document.body.style.overflow='hidden';setTimeout(()=>m.querySelector('[data-close]').focus(),50)}
-function closeModals(){if(fsByUs&&document.fullscreenElement){document.exitFullscreen().catch(()=>{});fsByUs=false}document.querySelectorAll('.modal.show').forEach(m=>m.classList.remove('show'));document.body.style.overflow='';lastFocus&&lastFocus.focus()}
+function closeModals(){if($('bookModal').classList.contains('show')&&$('readerModal').classList.contains('show')){$('bookModal').classList.remove('show');return}if(READ&&$('readerModal').classList.contains('show')){window.close();setTimeout(()=>{location.href=location.pathname},150);return}if(fsByUs&&document.fullscreenElement){document.exitFullscreen().catch(()=>{});fsByUs=false}document.querySelectorAll('.modal.show').forEach(m=>m.classList.remove('show'));document.body.style.overflow='';lastFocus&&lastFocus.focus()}
 let msg="";
 document.addEventListener('click',e=>{
   const t=e.target;
@@ -797,6 +858,8 @@ const rvObs=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.t
 document.querySelectorAll('.rv').forEach(el=>rvObs.observe(el));
 
 $('fsReader').onclick=fs;
+if(!(document.documentElement.requestFullscreen||document.documentElement.webkitRequestFullscreen))$('fsReader').style.display='none';
+if(READ){openReader()}
 /* текстура паперу: генерується один раз, без важких SVG-фільтрів */
 {const c=document.createElement('canvas');c.width=c.height=160;const g=c.getContext('2d'),im=g.createImageData(160,160);
  for(let i=0;i<im.data.length;i+=4){const v=Math.random();im.data[i]=120;im.data[i+1]=88;im.data[i+2]=40;im.data[i+3]=v*34}
