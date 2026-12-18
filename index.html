@@ -986,30 +986,54 @@ function paintR(){
   $('rNum').textContent=sp==0?'Обкладинка':BK.pv?(Math.max(l,r)>=PAGES-1?'Кінець уривка':`Уривок · ${BK.n} сторінок`):two?(r<PAGES?`Сторінки ${l}–${r} з ${PAGES-1}`:`Сторінка ${l} з ${PAGES-1}`):(r==0?'Обкладинка':`Сторінка ${r} з ${PAGES-1}`);
   stacks();preload();
 }
-/* музика: «Щедрик» (народна мелодія, М. Леонтович), музична скринька, синтез у браузері */
+/* музика: авторська колядка в дусі старого сільського співу (ре дорійський лад), синтез у браузері, без файлів */
 const MUS=(()=>{let on=false,out=null,rev=null,timer=null,t0=0,bar=0;
   const N=n=>440*Math.pow(2,(n-69)/12);
-  const G4=67,A4=69,Bb4=70,C5=72,D5=74;
-  const MOT=[[Bb4,1],[A4,.5],[Bb4,.5],[G4,1]],HI=[[D5,1],[C5,.5],[D5,.5],[Bb4,1]];
-  const BASS=[43,41,39,38],PAD=[[55,58,62],[53,57,60],[51,55,58],[50,54,57]];
-  const Q=.46;
+  const D4=62,E4=64,F4=65,G4=67,A4=69,B4=71,C5=72,D5=74;
+  /* мелодія: 16 тактів по 3 долі, [нота, долі] */
+  const MEL=[
+    [[A4,1],[A4,1],[G4,1]],[[F4,1],[G4,1],[A4,1]],[[G4,1],[F4,1],[E4,1]],[[D4,3]],
+    [[F4,1],[G4,1],[A4,1]],[[C5,1],[B4,1],[A4,1]],[[G4,1],[A4,1],[F4,1]],[[E4,3]],
+    [[A4,1],[A4,1],[G4,1]],[[F4,1],[G4,1],[A4,1]],[[G4,1],[E4,1],[F4,1]],[[D4,3]],
+    [[D5,1],[C5,1],[A4,1]],[[B4,1],[A4,1],[G4,1]],[[F4,1.5],[E4,.5],[F4,1]],[[D4,3]]];
+  /* акорди по тактах: корінь і тризвук */
+  const CH=[[50,[50,57,62,65]],[48,[48,55,60,64]],[48,[48,55,64,67]],[50,[50,57,62,65]],
+            [53,[53,60,65,69]],[48,[48,55,64,67]],[46,[46,53,62,65]],[45,[45,52,61,64]],
+            [50,[50,57,62,65]],[48,[48,55,60,64]],[48,[48,55,64,67]],[50,[50,57,62,65]],
+            [46,[46,53,62,65]],[43,[43,50,59,62]],[45,[45,52,57,61]],[50,[50,57,62,65]]];
+  const Q=.66;
   function graph(){if(out)return;out=actx.createGain();out.gain.value=0;out.connect(actx.destination);
-    rev=actx.createConvolver();const L=actx.sampleRate*2.6,ir=actx.createBuffer(2,L,actx.sampleRate);
-    for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<L;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/L,3)}
-    rev.buffer=ir;const wet=actx.createGain();wet.gain.value=.45;rev.connect(wet).connect(out)}
-  function bell(f,t,v,dur){const g=actx.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.006);g.gain.exponentialRampToValueAtTime(.0008,t+dur);
-    [[1,1],[2,.32],[3.01,.1],[5.4,.04]].forEach(([m,a])=>{const o=actx.createOscillator(),k=actx.createGain();o.type='sine';o.frequency.value=f*m;k.gain.value=a;o.connect(k).connect(g);o.start(t);o.stop(t+dur+.05)});
-    g.connect(out);g.connect(rev)}
-  function pad(ns,t,len){ns.forEach(n=>{const o=actx.createOscillator(),g=actx.createGain();o.type='triangle';o.frequency.value=N(n);
-    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.022,t+.5);g.gain.setValueAtTime(.022,t+len-.4);g.gain.linearRampToValueAtTime(0,t+len);o.connect(g);g.connect(out);g.connect(rev);o.start(t);o.stop(t+len+.05)})}
-  function sched(){while(t0<actx.currentTime+.6){const b=bar%16,h=b>=8&&b<12,mel=h?HI:MOT;let t=t0;
-      mel.forEach(([n,d])=>{bell(N(n+12),t,.16,1.9);t+=d*Q});
-      if(b%2==0)bell(N(BASS[(b>>1)%4]+12),t0,.07,2.6);
-      if(b%2==0)pad(PAD[(b>>1)%4],t0,Q*6);
+    rev=actx.createConvolver();const L=actx.sampleRate*3.2,ir=actx.createBuffer(2,L,actx.sampleRate);
+    for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<L;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/L,2.6)}
+    rev.buffer=ir;const wet=actx.createGain();wet.gain.value=.55;rev.connect(wet).connect(out)}
+  const send=(n,dry,wet)=>{const a=actx.createGain(),b=actx.createGain();a.gain.value=dry;b.gain.value=wet;n.connect(a).connect(out);n.connect(b).connect(rev)};
+  /* «голос»: два трохи розстроєні тони, вібрато і формантні фільтри на «а» */
+  function voice(f,t,len,v){const g=actx.createGain(),lf=actx.createOscillator(),ld=actx.createGain();lf.frequency.value=5.2;ld.gain.value=f*.006;lf.connect(ld);
+    const f1=actx.createBiquadFilter(),f2=actx.createBiquadFilter(),mix=actx.createGain();f1.type=f2.type='bandpass';f1.frequency.value=750;f2.frequency.value=1150;f1.Q.value=f2.Q.value=4;mix.gain.value=1.6;
+    [-4,4].forEach(dt=>{const o=actx.createOscillator();o.type='sawtooth';o.frequency.value=f;o.detune.value=dt;ld.connect(o.frequency);o.connect(f1);o.connect(f2);o.start(t);o.stop(t+len+.6)});
+    f1.connect(mix);f2.connect(mix);mix.connect(g);
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.12);g.gain.setValueAtTime(v,t+Math.max(.15,len-.1));g.gain.linearRampToValueAtTime(0,t+len+.45);
+    lf.start(t);lf.stop(t+len+.6);send(g,.7,.6)}
+  /* бандура: щипок, що швидко згасає */
+  function pluck(f,t,v){const g=actx.createGain(),o=actx.createOscillator(),o2=actx.createOscillator(),lp=actx.createBiquadFilter();o.type='triangle';o2.type='sine';o.frequency.value=f;o2.frequency.value=f*2.005;
+    lp.type='lowpass';lp.frequency.setValueAtTime(3200,t);lp.frequency.exponentialRampToValueAtTime(600,t+1.2);
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.004);g.gain.exponentialRampToValueAtTime(.0006,t+2.2);
+    const g2=actx.createGain();g2.gain.value=.35;o.connect(lp);o2.connect(g2).connect(lp);lp.connect(g);o.start(t);o2.start(t);o.stop(t+2.3);o2.stop(t+2.3);send(g,.8,.35)}
+  /* бурдон і тихий «хор» */
+  function drone(f,t,len,v){const g=actx.createGain(),lp=actx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=500;
+    [f,f*1.5].forEach(x=>{const o=actx.createOscillator();o.type='sawtooth';o.frequency.value=x;o.connect(lp);o.start(t);o.stop(t+len+.1)});
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.6);g.gain.setValueAtTime(v,t+len-.5);g.gain.linearRampToValueAtTime(0,t+len);lp.connect(g);send(g,.6,.5)}
+  function bell(f,t,v){const g=actx.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.005);g.gain.exponentialRampToValueAtTime(.0005,t+3);
+    [[1,1],[2.76,.3],[5.4,.12]].forEach(([m,a])=>{const o=actx.createOscillator(),k=actx.createGain();o.frequency.value=f*m;k.gain.value=a;o.connect(k).connect(g);o.start(t);o.stop(t+3.1)});send(g,.4,.8)}
+  function sched(){while(t0<actx.currentTime+.8){const b=bar%16,round=Math.floor(bar/16)%2,[root,ch]=CH[b];let t=t0;
+      MEL[b].forEach(([n,d])=>{voice(N(n),t,d*Q,.05);if(round)voice(N(n-3-(n%12==2||n%12==7?1:0)),t,d*Q,.028);t+=d*Q});
+      ch.forEach((n,k)=>pluck(N(n),t0+k*Q*.75,.07-k*.008));pluck(N(ch[2]),t0+Q*2.25,.04);
+      if(b%4==0)drone(N(root-12),t0,Q*12,.028);
+      if(b%8==3||b%8==7)bell(N(D5+12),t0+Q*2,.03);
       t0+=Q*3;bar++}}
   return{start(){if(!actx||on)return;graph();on=true;if(actx.state=='suspended')actx.resume();t0=actx.currentTime+.15;bar=0;
-      out.gain.cancelScheduledValues(actx.currentTime);out.gain.setValueAtTime(out.gain.value,actx.currentTime);out.gain.linearRampToValueAtTime(.55,actx.currentTime+2.5);
-      sched();timer=setInterval(sched,120)},
+      out.gain.cancelScheduledValues(actx.currentTime);out.gain.setValueAtTime(out.gain.value,actx.currentTime);out.gain.linearRampToValueAtTime(2.4,actx.currentTime+3);
+      sched();timer=setInterval(sched,150)},
     stop(){if(!on)return;on=false;clearInterval(timer);if(out){const n=actx.currentTime;out.gain.cancelScheduledValues(n);out.gain.setValueAtTime(out.gain.value,n);out.gain.linearRampToValueAtTime(0,n+.8)}},
     get on(){return on}}})();
 function audioOn(){if(!actx){try{actx=new(window.AudioContext||window.webkitAudioContext)()}catch(e){return false}}if(actx.state=='suspended')actx.resume();return true}
