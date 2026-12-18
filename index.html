@@ -221,6 +221,15 @@ nav.main a:hover,nav.main a.on{background:rgba(232,200,122,.1);color:var(--gold3
 .farch svg{width:58%;color:#2a2622}
 .ftree{position:relative;flex:1;width:96%;min-height:0;display:grid;place-items:center}
 @media(max-width:600px){.dk2b.face .fs,.dk2b.face .fa{display:none}.dk2b.face .fn2{font-size:6px}.dk2b.face .fn3{font-size:10px}}
+.dk2b.dw .spn{transform:translate(-50%,-50%) rotate(90deg);gap:2%;padding:0 4%;justify-content:space-between}
+.dk2b.dw .fi{flex:none;max-width:none;align-items:center;text-align:center;gap:2px}
+.dk2b.dw .fi i,.dk2b.dw .fi span{font-size:clamp(3.5px,7.5cqw,6.5px);line-height:1.15;white-space:normal;max-width:none}
+.dk2b.dw .tt{flex:none;overflow:visible}
+.dk2b.dw .dwt{font-size:clamp(8px,22cqw,18px);font-weight:700;letter-spacing:.08em;line-height:.95;white-space:normal;text-align:center}
+.dk2b.dw .tt small.cz{font-size:clamp(5px,12cqw,11px);letter-spacing:.35em;margin-top:2px;padding-left:.35em}
+.dk2b.dw .dwa{position:relative;flex:none;height:34%;aspect-ratio:1;min-width:0;transform:rotate(-90deg);color:#8c6238}
+.dk2b.dw .dwa svg{width:100%;height:100%;display:block}.dk2b.dw .dwa .bird{position:absolute;width:32%;left:4%;top:4%}
+.dk2b.dw .pubt{flex:none;font-size:clamp(3.5px,8cqw,7px);white-space:normal;text-align:center;line-height:1.1;letter-spacing:.05em}
 .ftree>svg{width:86%;color:#8c6238}.ftree .bird{position:absolute;width:30%;left:6%;top:6%}.ftree .bird svg{width:100%}
 .sp.lean{transform:rotateZ(var(--ln));transform-origin:var(--lo) 100%}
 .libcap{position:relative;z-index:3;display:flex;align-items:center;justify-content:center;gap:16px;margin-top:22px;text-align:center}
@@ -888,10 +897,11 @@ const DK=[
  {w:65,h:61,bg:"#171916",fg:"#79ab6a",cls:"sm",art:"star",pubt:"CONTRE-DIRES",fine:[],tt:'<small class="it">Les Saisons de la</small><b class="ps">Sorcière</b><small class="cz">ORACLE DE YULE</small>'},
  {w:100,h:93,bg:"#22301e",fg:"#e8bf45",t:"face",f:"owls"},
  {w:105,h:93,bg:"#4a4744",fg:"#ece2c8",t:"face",f:"he"},
- {w:125,h:98,bg:"#2a1d15",fg:"#e3d6b8",t:"face",f:"dw"}
+ {w:125,h:98,bg:"#2a1d15",fg:"#e3d6b8",t:"dw"}
 ];
 function dkHTML(d){const st=`flex:0 0 ${(d.w/12.4).toFixed(2)}%;height:${d.h}%;--dc:${d.bg};--df:${d.fg||'#000'}`;
  if(d.t=='plain')return `<div class="dk2b plain" style="${st}"></div>`;
+ if(d.t=='dw')return `<div class="dk2b v dw" style="${st}"><div class="spn"><div class="fi"><i>SASHA GRAHAM</i><span>Illustrated by<br>ABIGAIL LARSON</span></div><div class="tt"><b class="cz dwt">DARK<br>WOOD</b><small class="cz">TAROT</small></div><i class="dwa">${SV.tree}<span class="bird">${SV.bird}</span></i><small class="pubt it">Éditions<br>VEGA</small></div></div>`;
  if(d.t=='face'){let b='';
   if(d.f=='owls')b=`<small class="fk cz">TAROT</small><small class="it">of the</small><b class="ps fn">Owls</b><div class="fc3"><i></i><i></i><i></i><span class="ow">${SV.owl}</span></div><small class="fa cz">PAMELA CHEN</small><small class="fs">ART BY ELISABETH ALBA</small><small class="fs">Includes a 224-page Book and 78-Card Deck</small><i class="lg">${SV.llw}</i>`;
   else if(d.f=='he')b=`<b class="cz fn2">HEAVEN <i>&amp;</i> EARTH</b><small class="cz fk">TAROT</small><div class="farch">${SV.knight}</div><small class="fa cz">JACK SEPHIROTH · JAYMI ELFORD</small><small class="fs">Contains a deck of 78 colored cards and a 160 pages color book</small><small class="pubt cz">LO SCARABEO</small>`;
