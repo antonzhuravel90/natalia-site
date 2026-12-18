@@ -142,12 +142,13 @@ nav.main a:hover,nav.main a.on{background:rgba(232,200,122,.1);color:var(--gold3
 .ybuy.hide{display:none}
 .rtop .rbuy{background:linear-gradient(180deg,#f0d48e,#c99a48);color:#1c1206;border-color:transparent;font-weight:600}
 #bookModal{z-index:95}
+.modal.reader{padding:62px 0 0;background:radial-gradient(ellipse at 50% 40%,#1a1209,#07050a 75%)}
 .hcta{position:relative;z-index:3;display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:26px}
 
 @media(max-width:760px){.hero{padding-top:96px}.moon{width:64px;top:70px;right:8px}.case{padding:12px 10px 2px}.libcap b{font-size:24px}}
 
 /* читалка: стара книга */
-.reader{padding:0;flex-direction:column;gap:14px;background:radial-gradient(ellipse at 50% 40%,#1a1209,#07050a 75%)}
+.reader{padding:58px 0 0;flex-direction:column;gap:14px;background:radial-gradient(ellipse at 50% 40%,#1a1209,#07050a 75%)}
 .rb{position:relative;width:calc(var(--pw)*2);height:var(--ph);transition:transform .7s cubic-bezier(.4,.1,.3,1);touch-action:pan-y;user-select:none;-webkit-user-select:none}
 .rb.one{width:var(--pw)}
 .rb.closed{transform:translateX(calc(var(--pw)*-.5))}
@@ -393,7 +394,7 @@ footer{padding:60px 0 40px;border-top:1px solid rgba(232,200,122,.12);overflow:h
     <a class="logo" href="#top" id="logo"><svg viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="3"><circle cx="60" cy="60" r="44"/><circle cx="60" cy="60" r="10"/><path d="M60 16v34M60 70v34M16 60h34M70 60h34M29 29l24 24M67 67l24 24M91 29L67 53M53 67L29 91"/></svg>Наталія Журавель</a>
     <nav class="main" aria-label="Меню">
       <a href="#poslugy" data-s="poslugy">Послуги</a>
-      <a href="#top" data-s="top">Журнал</a>
+      <a href="#case" data-s="top">Журнал</a>
       <a href="#pro-mene" data-s="pro-mene">Про мене</a>
       <a href="#kontakty" data-s="kontakty">Контакти</a>
     </nav>
@@ -402,7 +403,7 @@ footer{padding:60px 0 40px;border-top:1px solid rgba(232,200,122,.12);overflow:h
   </div>
 </header>
 <div id="mnav">
-  <a href="#poslugy">Послуги</a><a href="#top">Журнал «Колесо року»</a><a href="#pro-mene">Про мене</a><a href="#kontakty">Контакти</a>
+  <a href="#poslugy">Послуги</a><a href="#case">Журнал «Колесо року»</a><a href="#pro-mene">Про мене</a><a href="#kontakty">Контакти</a>
   <button class="btn" data-book="Консультація">Записатися</button>
 </div>
 
@@ -446,7 +447,7 @@ footer{padding:60px 0 40px;border-top:1px solid rgba(232,200,122,.12);overflow:h
   <div class="wrap about">
     <div class="portrait rv"><b>НЖ</b><small>Тут буде фото Наталі</small></div>
     <div class="rv">
-      <div class="k">Глава III</div>
+      <div class="k">Глава II</div>
       <h2>Наталія Журавель</h2>
       <div class="roles">Таролог, практик свічкової магії, енергопрактик</div>
       <p>Працюю переважно в індивідуальному форматі, з кожним запитом окремо. Поєдную таро, руни, свічки і роботу з енергією, щоб ви побачили ситуацію ясніше і отримали опору.</p>
@@ -478,7 +479,7 @@ footer{padding:60px 0 40px;border-top:1px solid rgba(232,200,122,.12);overflow:h
 <footer>
   <div class="wrap">
     <div class="wordmark">Наталія Журавель</div>
-    <div class="fline"><span>Таро · свічкова магія · енергопрактики</span><span><a href="#poslugy">Послуги</a> · <a href="#top">Журнал</a> · <a href="#pro-mene">Про мене</a> · <a href="#kontakty">Контакти</a></span></div>
+    <div class="fline"><span>Таро · свічкова магія · енергопрактики</span><span><a href="#poslugy">Послуги</a> · <a href="#case">Журнал</a> · <a href="#pro-mene">Про мене</a> · <a href="#kontakty">Контакти</a></span></div>
   </div>
 </footer>
 
@@ -637,7 +638,7 @@ function filler(){const w=Math.round(18+rnd()*32),h=Math.round(64+rnd()*31),c=LE
   const fl=rnd()<.5?`<i class="fl" style="top:${55+rnd()*22}%"></i>`:'';
   const st2=`--sw:${w}px;--sh:${h}%;--lc:${c};--dk:${(rnd()*.32).toFixed(2)};--wr:${(.25+rnd()*.7).toFixed(2)};--sx:${Math.round(rnd()*100)}%;--sy:${Math.round(20+rnd()*70)}%`;
   return {w,html:`<div class="sp" aria-hidden="true" style="${st2}"><i class="wr"></i>${bands}${lab}${fl}</div>`}}
-function vol(i){return `<div class="sp vol${i==0?' ready':''}" role="button" tabindex="0" data-v="${i}" aria-label="${i==0?'Відкрити журнал Йоль':'Випуск '+VOLS[i].n+', очікується '+VOLS[i].d}" style="--sw:clamp(44px,4.6vw,60px);--sh:${93-(i%3)}%;--lc:${i==0?'#641c1f':'#521719'};--dk:${i==0?0:(.08+(i%3)*.04).toFixed(2)};--wr:${.3+(i%4)*.12};--sx:${20+i*9}%;--sy:${40+(i%3)*15}%;--dp:clamp(110px,11vw,150px)">
+function vol(i){return `<div class="sp vol${i==0?' ready':''}" role="button" tabindex="0" data-v="${i}" aria-label="${i==0?'Відкрити журнал Йоль':'Випуск '+VOLS[i].n+', очікується '+VOLS[i].d}" style="--sw:clamp(38px,4.6vw,60px);--sh:${93-(i%3)}%;--lc:${i==0?'#641c1f':'#521719'};--dk:${i==0?0:(.08+(i%3)*.04).toFixed(2)};--wr:${.3+(i%4)*.12};--sx:${20+i*9}%;--sy:${40+(i%3)*15}%;--dp:clamp(110px,11vw,150px)">
   <i class="wr"></i><i class="side"></i><i class="top"></i><i class="bd" style="top:5%"></i><i class="bd" style="top:14%"></i><div class="lb" style="--lb:#120a05"><small class="gt">Колесо року</small><span class="gt">${VOLS[i].n}</span><small class="gt" style="margin-top:3px">${ROM[i]}</small></div><i class="bd" style="top:56%"></i><i class="fl" style="top:67%"></i><i class="bd" style="top:78%"></i><i class="bd" style="top:89%"></i></div>`}
 function fillRow(id,start){let h=start||'',w=0,n=0;while(w<1500){const f=filler();n++;
   if(n>3&&rnd()<.07){const gw=14+Math.round(rnd()*18);h+=`<div class="gap" style="width:${gw}px"></div>`;w+=gw;
@@ -672,7 +673,7 @@ function face(i){if(i<0||i>=PAGES)return '<div class="blankp"></div><div class="
 function preload(){const s=sp;for(let k=-2;k<=4;k++){const a=leftOf(s+k),b=rightOf(s+k);[a,b].forEach(i=>{if(i>=0&&i<PAGES){const im=new Image();im.src=src(i)}})}}
 function sizeReader(){
   const W=innerWidth,H=innerHeight,was=two;two=W>H*1.05&&W>=600;
-  pw=two?Math.min((W-70)/2,(H-120)*.682):Math.min(W-40,(H-130)*.682);
+  pw=two?Math.min((W-70)/2,(H-170)*.682):Math.min(W-40,(H-180)*.682);
   rb.style.setProperty('--pw',pw+'px');rb.style.setProperty('--ph',pw/.682+'px');
   rb.classList.toggle('one',!two);
   if(was!==two){sp=two?Math.ceil(rightOf(sp)/2):(sp==0?0:2*sp-1);sp=Math.max(0,Math.min(sp,maxS()))}
@@ -684,7 +685,7 @@ function paintR(){
   rb.classList.toggle('closed',two&&sp==0);
   $('rPrev').disabled=sp<=0;$('rNext').disabled=sp>=maxS();$('rRange').value=sp;
   const l=leftOf(sp),r=rightOf(sp);
-  $('rNum').textContent=sp==0?'Обкладинка':two?(r<PAGES?`Сторінки ${l+1}–${r+1} з ${PAGES}`:`Сторінка ${l+1} з ${PAGES}`):`Сторінка ${r+1} з ${PAGES}`;
+  $('rNum').textContent=sp==0?'Обкладинка':two?(r<PAGES?`Сторінки ${l}–${r} з ${PAGES-1}`:`Сторінка ${l} з ${PAGES-1}`):(r==0?'Обкладинка':`Сторінка ${r} з ${PAGES-1}`);
   stacks();preload();
 }
 function rustle(d){if(!sound||!actx)return;const len=Math.floor(actx.sampleRate*Math.min(.6,d/1000)),buf=actx.createBuffer(1,len,actx.sampleRate),a=buf.getChannelData(0);
