@@ -272,7 +272,10 @@ nav.main a:hover,nav.main a.on{background:var(--gold-a2);color:var(--gold3)}
 .reader.zoom .rb.closed{transform:none}
 html.readonly body>*:not(#readerModal):not(#bookModal):not(#toast):not(script){display:none!important}
 html.readonly #readerModal{display:flex}
-@media(max-width:600px){.rtop{left:10px;gap:6px}.rtop .fsb{padding:0 10px}}
+.fsb.ic{display:inline-flex;align-items:center;gap:7px}.fsb.ic svg{flex:none}.fsb.ic .m{display:none}.fsb.ic.muted .m{display:inline}.fsb.ic.muted .w{display:none}
+.rtop .fsb{white-space:nowrap}
+@media(max-width:600px){.rtop{left:10px;right:68px;gap:6px}.rtop .fsb{padding:0 12px}.rtop .fsb.ic{width:40px;padding:0;justify-content:center}.fsb.ic .t{display:none}
+  .rctl{flex-wrap:nowrap;gap:8px}.rctl input[type=range]{flex:1;min-width:50px;width:auto}#rNum{font-size:14px;white-space:nowrap}}
 .modal.reader{padding:62px 0 0;background:radial-gradient(ellipse at 50% 40%,#1a1209,#07050a 75%)}
 .hcta{position:relative;z-index:3;display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:26px}
 
@@ -707,7 +710,7 @@ footer{padding:60px 0 40px;border-top:1px solid var(--gold-a2);overflow:hidden}
 
 <div class="modal reader" id="readerModal" role="dialog" aria-modal="true" aria-label="Журнал Колесо року. Йоль">
   <button class="x" data-close aria-label="Закрити">×</button>
-  <div class="rtop"><button class="fsb" id="fsReader">На весь екран</button><button class="fsb rbuy" data-buy="Журнал «Колесо року. Йоль» (PDF)" id="rBuy">Купити PDF</button><button class="fsb" id="zoomBtn" aria-pressed="false">Збільшити</button><button class="fsb" id="sndBtn" aria-pressed="false">Увімкнути звук</button></div>
+  <div class="rtop"><button class="fsb" id="fsReader">На весь екран</button><button class="fsb rbuy" data-buy="Журнал «Колесо року. Йоль» (PDF)" id="rBuy">Купити PDF</button><button class="fsb ic" id="zoomBtn" aria-pressed="false" aria-label="Збільшити"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21M10.5 7.5v6M7.5 10.5h6"/></svg><span class="t">Збільшити</span></button><button class="fsb ic" id="sndBtn" aria-pressed="false" aria-label="Увімкнути звук"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path class="w" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/><path class="m" d="M16 9.5l5 5M21 9.5l-5 5"/></svg><span class="t">Увімкнути звук</span></button></div>
   <div class="rstage" id="rstage"><div class="rb" id="rb"><div class="bd2"></div><div class="stk stkL" id="stkL"></div><div class="stk stkR" id="stkR"></div><div class="rp L" id="pL"></div><div class="rp R" id="pR"></div></div></div>
   <div class="rctl"><button id="rPrev" aria-label="Назад">‹</button><input type="range" id="rRange" min="0" max="48" value="0" aria-label="Сторінка"><span id="rNum">Обкладинка</span><button id="rNext" aria-label="Далі">›</button></div>
 </div>
@@ -1032,16 +1035,15 @@ const MUS=(()=>{let on=false,out=null,rev=null,timer=null,t0=0,bar=0;
       sched();timer=setInterval(sched,150)},
     stop(){if(!on)return;on=false;clearInterval(timer);if(out){const n=actx.currentTime;out.gain.cancelScheduledValues(n);out.gain.setValueAtTime(out.gain.value,n);out.gain.linearRampToValueAtTime(0,n+.8)}},
     get on(){return on}}})();
-function audioOn(){if(!actx){try{actx=new(window.AudioContext||window.webkitAudioContext)()}catch(e){return false}}if(actx.state=='suspended')actx.resume();return true}
+function audioOn(){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}if(!actx){try{actx=new(window.AudioContext||window.webkitAudioContext)()}catch(e){return false}}if(actx.state=='suspended')actx.resume();return true}
 function setSound(v,save){sound=v;if(save)try{localStorage.setItem('snd',v?'1':'0')}catch(e){}
-  $('sndBtn').textContent=sound?'Вимкнути звук':'Увімкнути звук';$('sndBtn').setAttribute('aria-pressed',sound);
+  {const l=sound?'Вимкнути звук':'Увімкнути звук';$('sndBtn').querySelector('.t').textContent=l;$('sndBtn').setAttribute('aria-label',l);$('sndBtn').classList.toggle('muted',!sound)}$('sndBtn').setAttribute('aria-pressed',sound);
   if(sound&&audioOn()&&$('readerModal').classList.contains('show'))MUS.start();else MUS.stop()}
 const sndPref=()=>{try{return localStorage.getItem('snd')!=='0'}catch(e){return true}};
 function rustle(d){if(!sound||!actx)return;const len=Math.floor(actx.sampleRate*Math.min(.6,d/1000)),buf=actx.createBuffer(1,len,actx.sampleRate),a=buf.getChannelData(0);
   for(let i=0;i<len;i++){const t=i/len;a[i]=(Math.random()*2-1)*Math.sin(Math.PI*t)**1.5*(.6+.4*Math.random())}
   const s=actx.createBufferSource(),f=actx.createBiquadFilter(),g=actx.createGain();f.type="bandpass";f.frequency.value=2400;f.Q.value=.6;g.gain.value=.25;s.buffer=buf;s.connect(f).connect(g).connect(actx.destination);s.start()}
 function flipR(dir,dur){return new Promise(done=>{
-  if(RM){sp+=dir;paintR();done();return}
   const lf=document.createElement('div');lf.className='lf';let fr,bk,from,to;
   if(two){if(dir>0){pR.innerHTML=face(rightOf(sp+1));fr=rightOf(sp);bk=leftOf(sp+1);from=0;to=-180}
           else{pL.innerHTML=face(leftOf(sp-1));fr=rightOf(sp-1);bk=leftOf(sp);from=-180;to=0}
@@ -1054,7 +1056,7 @@ function flipR(dir,dur){return new Promise(done=>{
   lf.querySelectorAll('.sh').forEach(x=>x.animate([{opacity:0},{opacity:1},{opacity:0}],{duration:dur,easing:ez}));
   an.onfinish=()=>{sp+=dir;paintR();lf.remove();done()};
 })}
-async function turnR(dir){if(busy)return;if(dir>0&&sp>=maxS())return;if(dir<0&&sp<=0)return;busy=true;await flipR(dir,two&&((dir>0&&sp==0)||(dir<0&&sp==1))?1000:780);busy=false}
+async function turnR(dir){if(busy)return;if(dir>0&&sp>=maxS())return;if(dir<0&&sp<=0)return;busy=true;await flipR(dir,RM?420:two&&((dir>0&&sp==0)||(dir<0&&sp==1))?1000:780);busy=false}
 $('rPrev').onclick=()=>turnR(-1);$('rNext').onclick=()=>turnR(1);
 $('rRange').addEventListener('input',e=>{if(busy)return;sp=+e.target.value;paintR()});
 let rx=null,ry=0,rmoved=false;
@@ -1067,9 +1069,9 @@ rb.addEventListener('pointerup',e=>{if(e.target.closest('.cta'))return;pts=Math.
   if(two&&sp==0){turnR(1);return}
   turnR(x>=.5?1:-1)});
 $('sndBtn').onclick=()=>{setSound(!sound,true);if(sound)rustle(500)};
-document.addEventListener('pointerdown',()=>{if(sound&&$('readerModal').classList.contains('show')&&audioOn()&&!MUS.on)MUS.start()},true);
+['pointerdown','touchend','click'].forEach(ev=>document.addEventListener(ev,()=>{if(sound&&$('readerModal').classList.contains('show')&&audioOn()&&!MUS.on)MUS.start()},true));
 document.addEventListener('visibilitychange',()=>{if(!actx)return;if(document.hidden)actx.suspend();else if(sound&&$('readerModal').classList.contains('show'))actx.resume()});
-function setZoom(z){ZOOM=z;$('readerModal').classList.toggle('zoom',z>1);$('zoomBtn').textContent=z>1?'Зменшити':'Збільшити';$('zoomBtn').setAttribute('aria-pressed',z>1);sizeReader();paintR();
+function setZoom(z){ZOOM=z;$('readerModal').classList.toggle('zoom',z>1);{const l=z>1?'Зменшити':'Збільшити';$('zoomBtn').querySelector('.t').textContent=l;$('zoomBtn').setAttribute('aria-label',l)}$('zoomBtn').setAttribute('aria-pressed',z>1);sizeReader();paintR();
   if(z>1){const st=$('rstage');requestAnimationFrame(()=>{st.scrollLeft=(st.scrollWidth-st.clientWidth)/2;st.scrollTop=0})}}
 $('zoomBtn').onclick=()=>setZoom(ZOOM>1?1:2.2);
 let lastTap=0;rb.addEventListener('dblclick',e=>{if(e.target.closest('.cta'))return;e.preventDefault();setZoom(ZOOM>1?1:2.2)});
