@@ -287,26 +287,39 @@ section{position:relative}
 #poslugy{color:#efe4c8}
 #poslugy .shead h2{color:#f6ecd2}
 #poslugy .shead p{color:#c9c6d8}
-.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;perspective:1200px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;perspective:1200px}
+.learn2{margin-top:34px;padding-top:24px;border-top:1px solid rgba(232,200,122,.3)}
+.learn2 .lh{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+.learn2 .lh span{font:italic 500 30px "Cormorant Infant",var(--serif);color:var(--gold3);display:inline-block;transform:skewX(12deg)}
+.learn2 .lh small{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#c9bfa0}
+.learn2 .card{background:linear-gradient(170deg,rgba(232,200,122,.16),rgba(232,200,122,.06));border-color:rgba(232,200,122,.5);box-shadow:none}
+.learn2 .card h3{color:#f6ecd2}.learn2 .card p{color:#d8ceb2}.learn2 .card .ic{color:var(--gold3)}
+.learn2 .card .btn.dark{background:linear-gradient(180deg,#f0d48e,#c99a48);color:#1c1206}
 @media(max-width:1000px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:640px){.grid{grid-template-columns:1fr}}
-.card{position:relative;display:flex;flex-direction:column;padding:28px 26px 24px;border-radius:18px;background:linear-gradient(170deg,#fbf5e6,#f1e5c8);border:1px solid rgba(196,154,74,.35);
+.card{position:relative;display:flex;flex-direction:row;align-items:center;gap:14px;padding:14px 16px;border-radius:14px;background:linear-gradient(170deg,#fbf5e6,#f1e5c8);border:1px solid rgba(196,154,74,.35);
   box-shadow:0 1px 0 #fff inset,0 18px 40px -18px rgba(60,40,10,.35);transform-style:preserve-3d;transition:transform .5s cubic-bezier(.2,.7,.2,1),box-shadow .5s}
 .card:hover{box-shadow:0 1px 0 #fff inset,0 30px 60px -20px rgba(60,40,10,.45)}
-.card .ic{width:64px;height:64px;color:var(--gold);margin-bottom:18px;transform:translateZ(30px)}
-.card h3{font-size:28px;color:var(--ink);margin-bottom:10px;transform:translateZ(20px)}
-.card p{color:var(--ink2);font-size:15px}
+.card .ic{flex:none;width:40px;height:40px;color:var(--gold);transform:translateZ(20px)}
+.card .ct{flex:1;min-width:0}
+.card .btn{flex:none;padding:0 14px;min-height:36px;font-size:12.5px}
+#grid,#grid2{grid-template-columns:repeat(2,minmax(0,1fr))}
+#grid2{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:1000px){#grid2{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:640px){#grid,#grid2{grid-template-columns:1fr}.card{padding:12px 12px;gap:10px}.card .ic{width:32px;height:32px}.card h3{font-size:18px}.card p{font-size:12.5px}.card .btn{padding:0 11px;min-height:32px;font-size:11.5px}}
+.card h3{font-size:20px;line-height:1.1;color:var(--ink);margin-bottom:3px;transform:translateZ(14px)}
+.card p{color:var(--ink2);font-size:13px;line-height:1.35}
 .card .meta{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 18px}
 .card .meta span{font-size:12.5px;padding:5px 11px;border-radius:999px;background:rgba(30,58,43,.07);color:var(--ink)}
 .card .foot{margin-top:auto;display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:16px;border-top:1px dotted rgba(196,154,74,.6)}
 .card .pr{font:600 20px var(--serif);color:var(--ink)}
 .card .pr small{display:block;font:500 12px var(--sans);color:var(--ink2)}
-.card::before,.card::after{content:"";position:absolute;width:26px;height:26px;border:1px solid rgba(196,154,74,.7);pointer-events:none}
-.card::before{top:10px;left:10px;border-right:0;border-bottom:0;border-radius:8px 0 0 0}
-.card::after{bottom:10px;right:10px;border-left:0;border-top:0;border-radius:0 0 8px 0}
+.card::before,.card::after{content:"";position:absolute;width:14px;height:14px;border:1px solid rgba(196,154,74,.7);pointer-events:none}
+.card::before{top:6px;left:6px;border-right:0;border-bottom:0;border-radius:8px 0 0 0}
+.card::after{bottom:6px;right:6px;border-left:0;border-top:0;border-radius:0 0 8px 0}
 .card .shine{position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle at var(--mx,50%) var(--my,0%),rgba(255,236,180,.55),transparent 45%);opacity:0;transition:opacity .4s}
 .card:hover .shine{opacity:1}
-.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-top:56px}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-top:36px}
 .step{display:flex;gap:16px;align-items:flex-start}
 .step b{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--gold2);font:600 20px var(--serif);color:var(--gold2)}
 .step h4{margin:4px 0 4px;font:600 20px var(--serif);color:#f6ecd2}
@@ -438,9 +451,9 @@ footer{padding:60px 0 40px;border-top:1px solid rgba(232,200,122,.12);overflow:h
   <div class="wrap hbar">
     <a class="logo" href="#top" id="logo"><svg viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="3"><circle cx="60" cy="60" r="44"/><circle cx="60" cy="60" r="10"/><path d="M60 16v34M60 70v34M16 60h34M70 60h34M29 29l24 24M67 67l24 24M91 29L67 53M53 67L29 91"/></svg>Наталія Журавель</a>
     <nav class="main" aria-label="Меню">
-      <a href="#poslugy" data-s="poslugy">Послуги</a>
       <a href="#case" data-s="top">Журнал</a>
       <a href="#pro-mene" data-s="pro-mene">Про мене</a>
+      <a href="#poslugy" data-s="poslugy">Послуги</a>
       <a href="#kontakty" data-s="kontakty">Контакти</a>
     </nav>
     <button class="btn sm" data-book="Консультація">Записатися</button>
@@ -448,7 +461,7 @@ footer{padding:60px 0 40px;border-top:1px solid rgba(232,200,122,.12);overflow:h
   </div>
 </header>
 <div id="mnav">
-  <a href="#poslugy">Послуги</a><a href="#case">Журнал «Колесо року»</a><a href="#pro-mene">Про мене</a><a href="#kontakty">Контакти</a>
+  <a href="#case">Журнал «Колесо року»</a><a href="#pro-mene">Про мене</a><a href="#poslugy">Послуги</a><a href="#kontakty">Контакти</a>
   <button class="btn" data-book="Консультація">Записатися</button>
 </div>
 
@@ -493,29 +506,31 @@ footer{padding:60px 0 40px;border-top:1px solid rgba(232,200,122,.12);overflow:h
   </div>
 </section>
 
-<section id="poslugy" class="sec">
-  <div class="wrap" style="position:relative">
-    <div class="shead rv"><div><div class="k">Глава I</div><h2><span class="sk">Послуги</span></h2></div><p>Обирайте те, що відгукується. Кожна робота індивідуальна: спершу розбираємося з запитом, потім обираємо інструмент.</p></div>
-    <div class="grid" id="grid"></div>
-    <div class="steps rv">
-      <div class="step"><b>1</b><div><h4>Оберіть послугу</h4><p>Натисніть «Записатися» на картці.</p></div></div>
-      <div class="step"><b>2</b><div><h4>Напишіть мені</h4><p>У Телеграм, з назвою послуги.</p></div></div>
-      <div class="step"><b>3</b><div><h4>Узгодимо час</h4><p>Формат, день і час за Києвом.</p></div></div>
-    </div>
-  </div>
-</section>
 
 <section id="pro-mene" class="sec">
   <div class="wrap about">
     <div class="portrait rv"><img src="img/natalia.jpg" alt="Наталія Журавель" loading="lazy"></div>
     <div class="rv">
-      <div class="k">Глава II</div>
+      <div class="k">Глава I</div>
       <h2><span class="sk">Наталія Журавель</span></h2>
       <div class="roles">Таролог, практик свічкової магії, енергопрактик</div>
       <p>Працюю переважно в індивідуальному форматі, з кожним запитом окремо. Поєдную таро, руни, свічки і роботу з енергією, щоб ви побачили ситуацію ясніше і отримали опору.</p>
       <div class="tags"><span>Розклад, консультація по таро</span><span>Робота з рунами: прорив, наповнення, захист</span><span>Робота з родом</span><span>Медитації</span><span>Робота з негативом</span><span>Діагностика енергополя</span></div>
       <div class="learn"><b>Навчання</b><div class="tags"><span>Таро</span><span>Свічкова магія</span><span>Взаємодія з рунами</span></div></div>
       <div class="acts" style="display:flex;flex-wrap:wrap;gap:12px"><button class="btn" data-book="Консультація">Записатися</button><a class="btn line" href="#poslugy">Усі послуги</a></div>
+    </div>
+  </div>
+</section>
+
+<section id="poslugy" class="sec">
+  <div class="wrap" style="position:relative">
+    <div class="shead rv"><div><div class="k">Глава II</div><h2><span class="sk">Послуги</span></h2></div><p>Обирайте те, що відгукується. Кожна робота індивідуальна: спершу розбираємося з запитом, потім обираємо інструмент.</p></div>
+    <div class="grid" id="grid"></div>
+    <div class="learn2 rv"><div class="lh"><span>Навчання</span><small>окремий формат, один на один</small></div><div class="grid" id="grid2"></div></div>
+    <div class="steps rv">
+      <div class="step"><b>1</b><div><h4>Оберіть послугу</h4><p>Натисніть «Записатися» біля послуги.</p></div></div>
+      <div class="step"><b>2</b><div><h4>Напишіть мені</h4><p>У Телеграм, з назвою послуги.</p></div></div>
+      <div class="step"><b>3</b><div><h4>Узгодимо час</h4><p>Формат, день і час за Києвом.</p></div></div>
     </div>
   </div>
 </section>
@@ -589,15 +604,16 @@ const I={
 };
 
 const SERVICES=[
- {n:"Консультація таро",il:"cards",who:"Щоб побачити ситуацію ясніше і зрозуміти, куди рухатися далі.",tags:["Дзвінок","Голосові"]},
- {n:"Індивідуальний супровід з таро",il:"book",who:"Навчання один на один: читаємо карти і розбираємо ваші розклади.",tags:["Навчання","Індивідуально"]},
- {n:"Діагностика",il:"eye",who:"Коли відчуваєте, що щось іде не так, і хочете зрозуміти причину.",tags:["Індивідуально"]},
- {n:"Робота з негативним впливом",il:"candle",who:"Коли справи стоять на місці і є відчуття перешкод. Чистка і захист.",tags:["Чистка","Захист"]},
- {n:"Робота з темами",il:"sun",who:"Зрушити конкретну сферу життя.",tags:["Бізнес","Впевненість","Енергія","Стосунки"]},
- {n:"Робота з родом",il:"tree",who:"Відчути підтримку роду і відпустити те, що тягнеться поколіннями.",tags:["Через медитації"]},
- {n:"Рунічні чистки, захисти і прорив",il:"rune",who:"Очиститися, захиститися або зрушити ситуацію з місця.",tags:["Руни"]},
- {n:"Медитації",il:"moon",who:"Відновити енергію і повернути внутрішню опору.",tags:["Під ваш запит"]},
- {n:"Соляр",il:"wheel",who:"Прожити свій особистий новий рік усвідомлено.",tags:["12 днів до","12 днів після дня народження"]}
+ {n:"Розклад, консультація по таро",il:"cards",who:"Побачити ситуацію ясніше і зрозуміти, куди рухатися далі."},
+ {n:"Робота з рунами",il:"rune",who:"Прорив, наповнення, захист."},
+ {n:"Робота з родом",il:"tree",who:"Відчути підтримку роду і відпустити те, що тягнеться поколіннями."},
+ {n:"Медитації",il:"moon",who:"Відновити енергію і повернути внутрішню опору."},
+ {n:"Робота з негативом",il:"candle",who:"Коли справи стоять на місці і є відчуття перешкод."},
+ {n:"Діагностика енергополя",il:"eye",who:"Зрозуміти, що відбувається з вашою енергією."}
+],LEARN=[
+ {n:"Навчання таро",il:"cards",who:"Читаємо карти і розбираємо ваші розклади."},
+ {n:"Навчання свічковій магії",il:"candle",who:"Як працювати зі свічками самостійно."},
+ {n:"Взаємодія з рунами",il:"rune",who:"Як обирати, ставити і читати руни."}
 ];
 const SABBATS=["Імболк","Остара","Белтейн","Літа","Ламмас","Мабон","Самайн"];
 
@@ -689,11 +705,10 @@ async function fs(){
 document.addEventListener('fullscreenchange',()=>{const on=!!document.fullscreenElement;$('fsReader').textContent=on?'Згорнути':'На весь екран'});
 
 /* ---------- послуги ---------- */
-$('grid').innerHTML=SERVICES.map((s,i)=>`<article class="card rv" style="transition-delay:${(i%3)*.08}s">
-  <div class="ic">${I[s.il]()}</div><h3>${s.n}</h3><p>${s.who}</p>
-  <div class="meta">${s.tags.map(t=>`<span>${t}</span>`).join('')}</div>
-  <div class="foot"><div class="pr">За запитом<small>ціна і тривалість</small></div><button class="btn sm dark" data-book="${s.n}">Записатися</button></div>
-  <div class="shine"></div></article>`).join('');
+const cardH=(s,i)=>`<article class="card rv" style="transition-delay:${(i%3)*.06}s">
+  <div class="ic">${I[s.il]()}</div><div class="ct"><h3>${s.n}</h3><p>${s.who}</p></div>
+  <button class="btn sm dark" data-book="${s.n}">Записатися</button><div class="shine"></div></article>`;
+$('grid').innerHTML=SERVICES.map(cardH).join('');$('grid2').innerHTML=LEARN.map(cardH).join('');
 document.querySelectorAll('.card').forEach(c=>{
   c.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse'||RM)return;const r=c.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
     c.style.transform=`rotateX(${(.5-y)*8}deg) rotateY(${(x-.5)*10}deg) translateZ(6px)`;c.style.setProperty('--mx',x*100+'%');c.style.setProperty('--my',y*100+'%')});
