@@ -304,6 +304,16 @@ section{position:relative}
 .pcard .badge{align-self:flex-start;display:inline-block;padding:4px 11px;border-radius:99px;font:600 10.5px var(--sans,inherit);letter-spacing:.12em;text-transform:uppercase;color:#1c1206;background:linear-gradient(180deg,#f6dc96,#d0a24c);margin-bottom:10px}
 .pcard h3{font-size:clamp(22px,2.2vw,27px);color:var(--gold3);margin-bottom:8px;line-height:1.1}
 .pcard p{margin:0 0 16px;color:#d2cede;font-size:14px;line-height:1.55}
+.pcard .sub{font:italic 500 15px var(--serif);color:var(--gold2);margin:-2px 0 10px}
+.inside{margin:0 0 16px;border-top:1px solid rgba(232,200,122,.2);border-bottom:1px solid rgba(232,200,122,.2)}
+.inside summary{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;padding:11px 0;font:600 13px var(--sans,inherit);letter-spacing:.06em;color:var(--gold3)}
+.inside summary::-webkit-details-marker{display:none}
+.inside summary::after{content:"+";font:400 20px/1 var(--sans,inherit);color:var(--gold2);transition:transform .3s}
+.inside[open] summary::after{transform:rotate(45deg)}
+.inside ul{margin:0 0 10px;padding:0;list-style:none}
+.inside li{position:relative;padding-left:18px;margin:0 0 7px;font-size:13.5px;line-height:1.45;color:#d2cede}
+.inside li::before{content:"✦";position:absolute;left:0;top:1px;font-size:9px;color:var(--gold2)}
+.inside .fmt{margin:0 0 12px;font-size:12.5px;color:#aeaac0;font-style:italic}
 .pfoot{margin-top:auto;display:flex;align-items:center;justify-content:space-between;gap:12px}
 .pfoot .pr{display:flex;flex-direction:column;line-height:1.05;font-variant-numeric:lining-nums}
 .pfoot .pr b{font:700 28px var(--serif);color:var(--gold3)}.pfoot .pr b.q{font-size:19px}
@@ -322,6 +332,9 @@ section{position:relative}
   background:radial-gradient(circle at 50% 35%,#24407e,#0b1b42 70%);display:grid;place-items:center}
 .portrait::before{content:"";position:absolute;inset:12px;border-radius:210px 210px 16px 16px;border:1px solid rgba(232,200,122,.35)}
 .portrait b{font:500 96px var(--serif);color:var(--gold2)}
+.portrait img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 45%;filter:saturate(.92) contrast(1.03)}
+.portrait::before{z-index:2}
+.portrait::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(180deg,transparent 60%,rgba(8,18,48,.45))}
 .portrait small{position:absolute;bottom:22px;font-size:12px;color:rgba(232,220,188,.6)}
 .about .k{font:italic 500 20px var(--serif);color:var(--gold);margin-bottom:10px}
 .about h2{font-size:clamp(40px,5vw,64px);color:#f6ecd2;margin-bottom:8px}
@@ -424,17 +437,23 @@ footer{padding:60px 0 40px;border-top:1px solid rgba(232,200,122,.12);overflow:h
       <div class="shophead"><span class="k">Крамниця</span><h2><span class="sk">PDF-книги і журнали</span></h2></div>
       <div class="pgrid">
         <article class="pcard hot"><div class="cov"><img src="img/svichky.jpg" alt="Обкладинка книги «Свічки від Йолю до Старого Нового року»" loading="lazy"></div>
-          <span class="badge">Сезон зараз · PDF-книга</span><h3>Свічки від Йолю до Старого Нового року</h3>
-          <p>Магічне закінчення року з 19 грудня до 13 січня. 13 свічок Йолю до Нового року, 12 свічок на новий рік і головні свічки періоду: на Йоль, новорічна і свічка вдячності. Склад трав, як зробити свічку і що купити.</p>
-          <div class="pfoot"><div class="pr"><b>585 грн</b><small>86 сторінок</small></div><button class="btn" data-buy="PDF-книга «Свічки від Йолю до Старого Нового року», 585 грн">Купити</button></div></article>
+          <span class="badge">Сезон зараз · книга-практика</span><h3>Свічки від Йолю до Старого Нового року</h3>
+          <div class="sub">Магічне закінчення року · 19 грудня – 13 січня</div>
+          <p>Для тих, хто хоче не просто дочекатися нового року, а свідомо закрити старий і відкрити новий. Свічка на кожен день, трави, слова і щоденник.</p>
+          <details class="inside"><summary>Що всередині</summary><ul><li>13 свічок Йолю (19–31 грудня), щоб відпустити і закрити старий рік</li><li>ритуал народження сонця в ніч з 20 на 21 грудня</li><li>свічка на Йоль і новорічна свічка</li><li>12 свічок на новий рік (1–12 січня), щоб закласти кожен місяць року</li><li>свічка вдячності на 13 січня</li><li>кольори, трави і слова до кожної свічки</li><li>як зробити свічку з вощини, що купити, техніка безпеки</li><li>що показує вогонь, традиції 13 ночей, відповіді на часті питання</li><li>щоденник для записів на кожен день</li></ul><p class="fmt">PDF у двох варіантах: журнальний з розворотами для телефона чи комп’ютера і А4 для друку. До книги додається доступ до чату підтримки в Телеграмі.</p></details>
+          <div class="pfoot"><div class="pr"><b>585 грн</b><small>PDF + А4 · чат підтримки</small></div><button class="btn" data-buy="PDF-книга «Свічки від Йолю до Старого Нового року», 585 грн">Купити</button></div></article>
         <article class="pcard"><div class="cov"><img src="img/yol.jpg" alt="Обкладинка журналу «Колесо року. Йоль»" loading="lazy"></div>
           <span class="badge">Журнал · випуск I</span><h3>Колесо року. Йоль</h3>
-          <p>Перший випуск журналу: легенди найдовшої ночі, шанування Роду, вогонь і зелень, Святвечір і практики Йолю для сучасної людини. Його можна погортати прямо на сайті.</p>
+          <div class="sub">Найдовша ніч і народження сонця</div>
+          <p>Перший випуск журналу про свята колеса року. Його можна безкоштовно погортати прямо на сайті, а PDF залишити собі.</p>
+          <details class="inside"><summary>Що всередині</summary><ul><li>Ніч: найдовша ніч року, календар зимового кола 2026–2027</li><li>Легенди: Карачун, Коляда, маленька Лада</li><li>Рід: давні предки, Ніч Матері і ритуал для всієї родини</li><li>Вогонь і зелень: йольське поліно, вічнозелені рослини, свічки від Йолю</li><li>Святвечір: дідух, кутя, узвар</li><li>Практики Йолю для сучасної людини, слово до свічки, лист авторки</li></ul><p class="fmt">PDF-журнал, 96 сторінок.</p></details>
           <div class="pfoot"><div class="pr" id="yPrice2"></div><button class="btn" data-buy="Журнал «Колесо року. Йоль» (PDF)">Купити</button></div></article>
         <article class="pcard"><div class="cov"><img src="img/solyar.jpg" alt="Обкладинка журналу «12 свічок на соляр»" loading="lazy"></div>
-          <span class="badge">Журнал · день народження</span><h3>12 свічок на соляр</h3>
-          <p>Як закласти новий рік життя від дня народження методом свічної магії. Головна свічка дня народження і 12 свічок на 12 сфер життя: кольори, трави і прості дії на кожен день, короткий травник.</p>
-          <div class="pfoot"><div class="pr"><b class="q">Ціна за запитом</b><small>62 сторінки</small></div><button class="btn" data-buy="Журнал «12 свічок на соляр»">Купити</button></div></article>
+          <span class="badge">Книга-практика · день народження</span><h3>12 свічок на соляр</h3>
+          <div class="sub">Практика на день народження</div>
+          <p>Ваш день народження – особистий новий рік. У момент соляру закладаються події на весь наступний рік. Зустріньте його з наміром: дбайливо завершіть старий і закладіть кожну сферу життя.</p>
+          <details class="inside"><summary>Що всередині</summary><ul><li>що таке соляр і як на нього дивиться астролог</li><li>12 днів до соляру, щоб завершити й відпустити старий рік</li><li>головна свічка дня народження і ритуал з 12 свічками вдячності</li><li>12 солярних свічок, по одній на кожну сферу: гроші, кохання, дім, здоров’я, кар’єра, мрії, захист</li><li>для кожного дня: колір, трави, що зробити, від чого утриматися, добрі прикмети і слова до свічки</li><li>як зробити свічку, що купити, короткий травник</li><li>бонус: ритуал захисту з ґудзиками</li><li>відповіді на часті запитання</li><li>щоденник соляру</li></ul><p class="fmt">PDF-журнал. Практику можна робити на день народження, на Новий рік або на китайський Новий рік.</p></details>
+          <div class="pfoot"><div class="pr"><b>444 грн</b><small>PDF-журнал</small></div><button class="btn" data-buy="Книга-практика «12 свічок на соляр», 444 грн">Купити</button></div></article>
       </div>
     </div>
     <div class="hcta">
@@ -458,7 +477,7 @@ footer{padding:60px 0 40px;border-top:1px solid rgba(232,200,122,.12);overflow:h
 
 <section id="pro-mene" class="sec">
   <div class="wrap about">
-    <div class="portrait rv"><b>НЖ</b></div>
+    <div class="portrait rv"><img src="img/natalia.jpg" alt="Наталія Журавель" loading="lazy"></div>
     <div class="rv">
       <div class="k">Глава II</div>
       <h2><span class="sk">Наталія Журавель</span></h2>
