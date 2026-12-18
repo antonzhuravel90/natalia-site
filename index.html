@@ -266,7 +266,7 @@ nav.main a:hover,nav.main a.on{background:var(--gold-a2);color:var(--gold3)}
 #bookModal{z-index:95}
 .rstage{display:flex;justify-content:center;max-width:100vw}
 .reader.zoom .rstage{position:fixed;left:0;right:0;top:62px;bottom:76px;overflow:auto;-webkit-overflow-scrolling:touch;display:block;max-width:none;padding:24px}
-.reader.zoom .rb{margin:0 auto;touch-action:auto}
+.reader.zoom .rb{margin:0 auto;touch-action:pan-x pan-y}.reader .rstage,.reader .rctl,.reader .rtop{touch-action:pan-x pan-y}.rb.pinching{transition:none}
 .reader.zoom .rctl{position:fixed;left:0;right:0;bottom:12px;z-index:4;flex-wrap:nowrap}.reader.zoom .rctl input{display:none}
 @media(hover:none) and (pointer:coarse){#fsReader{display:none!important}}
 .reader.zoom .rb.closed{transform:none}
@@ -283,7 +283,7 @@ html.readonly #readerModal{display:flex}
 
 /* читалка: стара книга */
 .reader{padding:58px 0 0;flex-direction:column;gap:14px;background:radial-gradient(ellipse at 50% 40%,#1a1209,#07050a 75%)}
-.rb{position:relative;width:calc(var(--pw)*2);height:var(--ph);transition:transform .7s cubic-bezier(.4,.1,.3,1);touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none}
+.rb{position:relative;width:calc(var(--pw)*2);height:var(--ph);transition:transform .7s cubic-bezier(.4,.1,.3,1);touch-action:none;user-select:none;-webkit-user-select:none}
 .rb.one{width:var(--pw)}
 .rb.closed{transform:translateX(calc(var(--pw)*-.5))}
 .rb .bd2{position:absolute;inset:-16px -18px -18px;border-radius:8px;background:
@@ -1024,7 +1024,7 @@ $('orn1').innerHTML=svg('<path d="M10 15h70M120 15h70"/><path d="M100 4l8 11-8 1
 const BOOKS={yol:{dir:'yol',n:48,r:.682,pv:1,t:'Уривок: Колесо року. Йоль',buy:`Журнал «Колесо року. Йоль» (PDF), ${YPRICE} грн`,bt:`Купити PDF · ${YPRICE} грн`,full:`Увесь журнал: 96 сторінок, PDF за ${YPRICE} грн.`},
   svichky:{dir:'svichky',n:8,r:.707,pv:1,t:'Уривок: Свічки від Йолю до Старого Нового року',buy:'PDF-книга «Свічки від Йолю до Старого Нового року», 585 грн',bt:'Купити PDF · 585 грн',full:'Уся книга-практика: 86 сторінок, PDF за 585 грн.'},
   solyar:{dir:'solyar',n:8,r:.705,pv:1,t:'Уривок: 12 свічок на соляр',buy:'Книга-практика «12 свічок на соляр», 444 грн',bt:'Купити PDF · 444 грн',full:'Уся книга-практика: 62 сторінки, PDF за 444 грн.'}};
-let BK=BOOKS.yol,PAGES=96;const pad=n=>String(n).padStart(2,'0'),src=i=>`${BK.dir}/p-${pad(i+1)}.jpg`;
+let BK=BOOKS.yol,PAGES=96;const pad=n=>String(n).padStart(2,'0'),src=i=>`${BK.dir}/${ZOOM>1.05?'hd/':''}p-${pad(i+1)}.jpg`;
 const rb=$('rb'),pL=$('pL'),pR=$('pR');
 let two=true,sp=0,busy=false,pw=400,sound=false,actx=null,ZOOM=1,pts=0;
 const leftOf=s=>two?(s==0?-1:2*s-1):-1, rightOf=s=>two?(s==0?0:2*s):s;
@@ -1111,22 +1111,38 @@ function flipR(dir,dur){return new Promise(done=>{
 async function turnR(dir){if(busy)return;if(dir>0&&sp>=maxS())return;if(dir<0&&sp<=0)return;busy=true;await flipR(dir,RM?420:two&&((dir>0&&sp==0)||(dir<0&&sp==1))?1000:780);busy=false}
 $('rPrev').onclick=()=>turnR(-1);$('rNext').onclick=()=>turnR(1);
 $('rRange').addEventListener('input',e=>{if(busy)return;sp=+e.target.value;paintR()});
-let rx=null,ry=0,rmoved=false;
+let rx=null,ry=0,rmoved=false,lastTap=0,dtz=0;
 const vzoom=()=>ZOOM>1||(window.visualViewport&&visualViewport.scale>1.05);
-rb.addEventListener('pointerdown',e=>{if(e.target.closest('.cta')){rx=null;return}pts++;if(pts>1||vzoom()){rx=null;return}rx=e.clientX;ry=e.clientY;rmoved=false});
+let sx=0,sy=0,ltX=0,ltY=0,tapT=0,pinch=null;
+rb.addEventListener('pointerdown',e=>{if(e.target.closest('.cta')){rx=null;return}pts++;sx=e.clientX;sy=e.clientY;if(pts>1||vzoom()){rx=null;clearTimeout(tapT);return}rx=e.clientX;ry=e.clientY;rmoved=false});
 rb.addEventListener('pointercancel',()=>{pts=Math.max(0,pts-1);rx=null});
-rb.addEventListener('pointerup',e=>{if(e.target.closest('.cta'))return;pts=Math.max(0,pts-1);if(rx==null||vzoom())return;const dx=e.clientX-rx,dy=e.clientY-ry;rx=null;
+function tapTurn(cx){const r=rb.getBoundingClientRect(),x=(cx-r.left)/r.width;if(two&&sp==0){turnR(1);return}turnR(x>=.5?1:-1)}
+rb.addEventListener('pointerup',e=>{if(e.target.closest('.cta'))return;pts=Math.max(0,pts-1);if(pinch)return;
+  const touch=e.pointerType!='mouse',still=Math.hypot(e.clientX-sx,e.clientY-sy)<14;
+  if(touch&&still){const now=Date.now();
+    if(now-lastTap<320&&Math.hypot(e.clientX-ltX,e.clientY-ltY)<50){clearTimeout(tapT);lastTap=0;rx=null;dtz=Date.now();setZoom(ZOOM>1?1:2.4,e.clientX,e.clientY);return}
+    lastTap=now;ltX=e.clientX;ltY=e.clientY}
+  if(rx==null||vzoom())return;const dx=e.clientX-rx,dy=e.clientY-ry;rx=null;
   if(Math.abs(dx)>40&&Math.abs(dx)>Math.abs(dy)){rmoved=true;turnR(dx<0?1:-1);return}
-  const r=rb.getBoundingClientRect(),x=(e.clientX-r.left)/r.width;
-  if(two&&sp==0){turnR(1);return}
-  turnR(x>=.5?1:-1)});
+  if(touch){const cx=e.clientX;clearTimeout(tapT);tapT=setTimeout(()=>tapTurn(cx),300)}else tapTurn(e.clientX)});
+/* щипок двома пальцями: плавне збільшення сторінки */
+const RMOD=$('readerModal'),tdist=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
+RMOD.addEventListener('touchstart',e=>{if(e.touches.length==2&&!e.target.closest('.rtop,.rctl,.x')){e.preventDefault();clearTimeout(tapT);rx=null;
+  const r=rb.getBoundingClientRect(),mx=(e.touches[0].clientX+e.touches[1].clientX)/2,my=(e.touches[0].clientY+e.touches[1].clientY)/2;
+  pinch={d0:tdist(e.touches),z0:ZOOM,mx,my,s:1};rb.classList.add('pinching');rb.style.transformOrigin=`${mx-r.left}px ${my-r.top}px`}},{passive:false});
+RMOD.addEventListener('touchmove',e=>{if(!pinch||e.touches.length<2)return;e.preventDefault();
+  const z=Math.min(3.4,Math.max(.8,pinch.z0*tdist(e.touches)/pinch.d0));pinch.s=z/pinch.z0;rb.style.transform=`scale(${pinch.s})`},{passive:false});
+RMOD.addEventListener('touchend',e=>{if(!pinch||e.touches.length>=2)return;const p=pinch;pinch=null;rb.style.transform='';rb.style.transformOrigin='';rb.classList.remove('pinching');
+  let z=p.z0*p.s;z=z<1.2?1:Math.min(3.2,z);if(Math.abs(z-p.z0)>.05)setZoom(z,p.mx,p.my)});
+['gesturestart','gesturechange'].forEach(ev=>RMOD.addEventListener(ev,e=>e.preventDefault()));
 $('sndBtn').onclick=()=>{setSound(!sound,true);if(sound)rustle(500)};
 ['pointerdown','touchend','click'].forEach(ev=>document.addEventListener(ev,()=>{if(sound&&$('readerModal').classList.contains('show')&&audioOn()&&!MUS.on)MUS.start()},true));
 document.addEventListener('visibilitychange',()=>{if(!actx)return;if(document.hidden)actx.suspend();else if(sound&&$('readerModal').classList.contains('show'))actx.resume()});
-function setZoom(z){ZOOM=z;$('readerModal').classList.toggle('zoom',z>1);{const l=z>1?'Зменшити':'Збільшити';$('zoomBtn').querySelector('.t').textContent=l;$('zoomBtn').setAttribute('aria-label',l)}$('zoomBtn').setAttribute('aria-pressed',z>1);sizeReader();paintR();
-  if(z>1){const st=$('rstage');requestAnimationFrame(()=>{st.scrollLeft=(st.scrollWidth-st.clientWidth)/2;st.scrollTop=0})}}
-$('zoomBtn').onclick=()=>setZoom(ZOOM>1?1:2.2);
-let lastTap=0;rb.addEventListener('dblclick',e=>{if(e.target.closest('.cta'))return;e.preventDefault();setZoom(ZOOM>1?1:2.2)});
+function setZoom(z,fx,fy){const st=$('rstage'),r0=rb.getBoundingClientRect(),u=fx==null?.5:Math.min(1,Math.max(0,(fx-r0.left)/r0.width)),v=fx==null?0:Math.min(1,Math.max(0,(fy-r0.top)/r0.height));ZOOM=z;$('readerModal').classList.toggle('zoom',z>1);{const l=z>1?'Зменшити':'Збільшити';$('zoomBtn').querySelector('.t').textContent=l;$('zoomBtn').setAttribute('aria-label',l)}$('zoomBtn').setAttribute('aria-pressed',z>1);sizeReader();paintR();
+  if(z>1){requestAnimationFrame(()=>{const sr=st.getBoundingClientRect();if(fx==null){st.scrollLeft=(st.scrollWidth-st.clientWidth)/2;st.scrollTop=0;return}
+    st.scrollLeft=rb.offsetLeft+u*rb.offsetWidth-(fx-sr.left);st.scrollTop=rb.offsetTop+v*rb.offsetHeight-(fy-sr.top)})}}
+$('zoomBtn').onclick=()=>setZoom(ZOOM>1?1:2.4);
+rb.addEventListener('dblclick',e=>{if(e.target.closest('.cta')||Date.now()-dtz<800)return;e.preventDefault();setZoom(ZOOM>1?1:2.4,e.clientX,e.clientY)});
 let fsByUs=false;
 let YBUY=null;
 async function openReader(key){
