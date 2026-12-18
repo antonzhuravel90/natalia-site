@@ -268,7 +268,7 @@ nav.main a:hover,nav.main a.on{background:var(--gold-a2);color:var(--gold3)}
 .reader.zoom .rstage{position:fixed;left:0;right:0;top:62px;bottom:76px;overflow:auto;-webkit-overflow-scrolling:touch;display:block;max-width:none;padding:24px}
 .reader.zoom .rb{margin:0 auto;touch-action:auto}
 .reader.zoom .rctl{position:fixed;left:0;right:0;bottom:12px;z-index:4;flex-wrap:nowrap}.reader.zoom .rctl input{display:none}
-@media(hover:none) and (pointer:coarse){#fsReader,#sndBtn{display:none!important}}
+@media(hover:none) and (pointer:coarse){#fsReader{display:none!important}}
 .reader.zoom .rb.closed{transform:none}
 html.readonly body>*:not(#readerModal):not(#bookModal):not(#toast):not(script){display:none!important}
 html.readonly #readerModal{display:flex}
@@ -986,6 +986,37 @@ function paintR(){
   $('rNum').textContent=sp==0?'Обкладинка':BK.pv?(Math.max(l,r)>=PAGES-1?'Кінець уривка':`Уривок · ${BK.n} сторінок`):two?(r<PAGES?`Сторінки ${l}–${r} з ${PAGES-1}`:`Сторінка ${l} з ${PAGES-1}`):(r==0?'Обкладинка':`Сторінка ${r} з ${PAGES-1}`);
   stacks();preload();
 }
+/* музика: «Щедрик» (народна мелодія, М. Леонтович), музична скринька, синтез у браузері */
+const MUS=(()=>{let on=false,out=null,rev=null,timer=null,t0=0,bar=0;
+  const N=n=>440*Math.pow(2,(n-69)/12);
+  const G4=67,A4=69,Bb4=70,C5=72,D5=74;
+  const MOT=[[Bb4,1],[A4,.5],[Bb4,.5],[G4,1]],HI=[[D5,1],[C5,.5],[D5,.5],[Bb4,1]];
+  const BASS=[43,41,39,38],PAD=[[55,58,62],[53,57,60],[51,55,58],[50,54,57]];
+  const Q=.46;
+  function graph(){if(out)return;out=actx.createGain();out.gain.value=0;out.connect(actx.destination);
+    rev=actx.createConvolver();const L=actx.sampleRate*2.6,ir=actx.createBuffer(2,L,actx.sampleRate);
+    for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<L;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/L,3)}
+    rev.buffer=ir;const wet=actx.createGain();wet.gain.value=.45;rev.connect(wet).connect(out)}
+  function bell(f,t,v,dur){const g=actx.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.006);g.gain.exponentialRampToValueAtTime(.0008,t+dur);
+    [[1,1],[2,.32],[3.01,.1],[5.4,.04]].forEach(([m,a])=>{const o=actx.createOscillator(),k=actx.createGain();o.type='sine';o.frequency.value=f*m;k.gain.value=a;o.connect(k).connect(g);o.start(t);o.stop(t+dur+.05)});
+    g.connect(out);g.connect(rev)}
+  function pad(ns,t,len){ns.forEach(n=>{const o=actx.createOscillator(),g=actx.createGain();o.type='triangle';o.frequency.value=N(n);
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.022,t+.5);g.gain.setValueAtTime(.022,t+len-.4);g.gain.linearRampToValueAtTime(0,t+len);o.connect(g);g.connect(out);g.connect(rev);o.start(t);o.stop(t+len+.05)})}
+  function sched(){while(t0<actx.currentTime+.6){const b=bar%16,h=b>=8&&b<12,mel=h?HI:MOT;let t=t0;
+      mel.forEach(([n,d])=>{bell(N(n+12),t,.16,1.9);t+=d*Q});
+      if(b%2==0)bell(N(BASS[(b>>1)%4]+12),t0,.07,2.6);
+      if(b%2==0)pad(PAD[(b>>1)%4],t0,Q*6);
+      t0+=Q*3;bar++}}
+  return{start(){if(!actx||on)return;graph();on=true;if(actx.state=='suspended')actx.resume();t0=actx.currentTime+.15;bar=0;
+      out.gain.cancelScheduledValues(actx.currentTime);out.gain.setValueAtTime(out.gain.value,actx.currentTime);out.gain.linearRampToValueAtTime(.55,actx.currentTime+2.5);
+      sched();timer=setInterval(sched,120)},
+    stop(){if(!on)return;on=false;clearInterval(timer);if(out){const n=actx.currentTime;out.gain.cancelScheduledValues(n);out.gain.setValueAtTime(out.gain.value,n);out.gain.linearRampToValueAtTime(0,n+.8)}},
+    get on(){return on}}})();
+function audioOn(){if(!actx){try{actx=new(window.AudioContext||window.webkitAudioContext)()}catch(e){return false}}if(actx.state=='suspended')actx.resume();return true}
+function setSound(v,save){sound=v;if(save)try{localStorage.setItem('snd',v?'1':'0')}catch(e){}
+  $('sndBtn').textContent=sound?'Вимкнути звук':'Увімкнути звук';$('sndBtn').setAttribute('aria-pressed',sound);
+  if(sound&&audioOn()&&$('readerModal').classList.contains('show'))MUS.start();else MUS.stop()}
+const sndPref=()=>{try{return localStorage.getItem('snd')!=='0'}catch(e){return true}};
 function rustle(d){if(!sound||!actx)return;const len=Math.floor(actx.sampleRate*Math.min(.6,d/1000)),buf=actx.createBuffer(1,len,actx.sampleRate),a=buf.getChannelData(0);
   for(let i=0;i<len;i++){const t=i/len;a[i]=(Math.random()*2-1)*Math.sin(Math.PI*t)**1.5*(.6+.4*Math.random())}
   const s=actx.createBufferSource(),f=actx.createBiquadFilter(),g=actx.createGain();f.type="bandpass";f.frequency.value=2400;f.Q.value=.6;g.gain.value=.25;s.buffer=buf;s.connect(f).connect(g).connect(actx.destination);s.start()}
@@ -1015,7 +1046,9 @@ rb.addEventListener('pointerup',e=>{if(e.target.closest('.cta'))return;pts=Math.
   const r=rb.getBoundingClientRect(),x=(e.clientX-r.left)/r.width;
   if(two&&sp==0){turnR(1);return}
   turnR(x>=.5?1:-1)});
-$('sndBtn').onclick=()=>{sound=!sound;if(sound&&!actx){try{actx=new(window.AudioContext||window.webkitAudioContext)()}catch(e){sound=false}}if(actx&&actx.state=='suspended')actx.resume();$('sndBtn').textContent=sound?'Вимкнути звук':'Увімкнути звук';$('sndBtn').setAttribute('aria-pressed',sound);if(sound)rustle(500)};
+$('sndBtn').onclick=()=>{setSound(!sound,true);if(sound)rustle(500)};
+document.addEventListener('pointerdown',()=>{if(sound&&$('readerModal').classList.contains('show')&&audioOn()&&!MUS.on)MUS.start()},true);
+document.addEventListener('visibilitychange',()=>{if(!actx)return;if(document.hidden)actx.suspend();else if(sound&&$('readerModal').classList.contains('show'))actx.resume()});
 function setZoom(z){ZOOM=z;$('readerModal').classList.toggle('zoom',z>1);$('zoomBtn').textContent=z>1?'Зменшити':'Збільшити';$('zoomBtn').setAttribute('aria-pressed',z>1);sizeReader();paintR();
   if(z>1){const st=$('rstage');requestAnimationFrame(()=>{st.scrollLeft=(st.scrollWidth-st.clientWidth)/2;st.scrollTop=0})}}
 $('zoomBtn').onclick=()=>setZoom(ZOOM>1?1:2.2);
@@ -1026,7 +1059,7 @@ async function openReader(key){
   BK=BOOKS[key]||BOOKS.yol;PAGES=BK.pv?BK.n+1:BK.n;
   if(YBUY==null)YBUY=[$('rBuy').dataset.buy,$('rBuy').textContent];$('rBuy').dataset.buy=BK.buy||YBUY[0];$('rBuy').textContent=BK.bt||YBUY[1];
   $('readerModal').setAttribute('aria-label',BK.t);
-  setZoom(1);sp=0;sizeReader();paintR();openModal('readerModal');
+  setZoom(1);sp=0;sizeReader();paintR();openModal('readerModal');setSound(sndPref(),false);
   try{if(!document.fullscreenElement&&document.documentElement.requestFullscreen){await document.documentElement.requestFullscreen();fsByUs=true}}catch(e){}
   setTimeout(()=>{sizeReader();paintR();setTimeout(()=>{if(sp==0)turnR(1)},450)},250);
 }
@@ -1041,7 +1074,7 @@ const toastEl=$('toast');let tt;
 function toast(m){toastEl.textContent=m;toastEl.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>toastEl.classList.remove('show'),3200)}
 let lastFocus=null;
 function openModal(id){lastFocus=document.activeElement;const m=$(id);m.classList.add('show');document.body.style.overflow='hidden';setTimeout(()=>m.querySelector('[data-close]').focus(),50)}
-function closeModals(){if($('bookModal').classList.contains('show')&&$('readerModal').classList.contains('show')){$('bookModal').classList.remove('show');return}if(READ&&$('readerModal').classList.contains('show')){window.close();setTimeout(()=>{location.href=location.pathname},150);return}if(fsByUs&&document.fullscreenElement){document.exitFullscreen().catch(()=>{});fsByUs=false}document.querySelectorAll('.modal.show').forEach(m=>m.classList.remove('show'));document.body.style.overflow='';lastFocus&&lastFocus.focus()}
+function closeModals(){if($('bookModal').classList.contains('show')&&$('readerModal').classList.contains('show')){$('bookModal').classList.remove('show');return}if(READ&&$('readerModal').classList.contains('show')){window.close();setTimeout(()=>{location.href=location.pathname},150);return}if(fsByUs&&document.fullscreenElement){document.exitFullscreen().catch(()=>{});fsByUs=false}MUS.stop();document.querySelectorAll('.modal.show').forEach(m=>m.classList.remove('show'));document.body.style.overflow='';lastFocus&&lastFocus.focus()}
 let msg="";
 document.addEventListener('click',e=>{
   const t=e.target;
