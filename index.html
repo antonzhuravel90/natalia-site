@@ -1032,8 +1032,8 @@ const leftOf=s=>two?(s==0?-1:2*s-1):-1, rightOf=s=>two?(s==0?0:2*s):s;
 const maxS=()=>two?Math.ceil((BK.pv?PAGES-1:PAGES)/2):PAGES-1;
 function face(i){if(i<0||i>=PAGES)return '<div class="blankp"></div><div class="age"></div>';
   if(BK.pv&&i==PAGES-1)return `<div class="cta"><div><small>Це був уривок</small><b>Хочете прочитати повністю?</b><p>${BK.full}</p><button class="btn" data-buy="${BK.buy}">Купити</button></div></div>`;
-  return `<img src="${src(i)}" alt="Сторінка ${i+1}" draggable="false" decoding="async"><div class="age"></div><div class="gut"></div>`}
-function preload(){const s=sp;for(let k=-2;k<=4;k++){const a=leftOf(s+k),b=rightOf(s+k);[a,b].forEach(i=>{if(i>=0&&i<PAGES&&!(BK.pv&&i==PAGES-1)){const im=new Image();im.src=src(i)}})}}
+  return `<img src="${src(i)}" alt="Сторінка ${i+1}" draggable="false" decoding="sync"><div class="age"></div><div class="gut"></div>`}
+function preload(){const s=sp;for(let k=-2;k<=4;k++){const a=leftOf(s+k),b=rightOf(s+k);[a,b].forEach(i=>{if(i>=0&&i<PAGES&&!(BK.pv&&i==PAGES-1)){const im=new Image();im.src=src(i);im.decode&&im.decode().catch(()=>{})}})}}
 function sizeReader(){
   const W=innerWidth,H=innerHeight,was=two;two=W>H*1.05&&W>=600;
   pw=two?Math.min((W-70)/2,(H-170)*BK.r):Math.min(W-40,(H-180)*BK.r);
@@ -1043,8 +1043,11 @@ function sizeReader(){
   $('rRange').max=maxS();
 }
 function stacks(){const f=Math.min(16,pw*.04),done=sp/maxS();$('stkL').style.width=(f*done).toFixed(1)+'px';$('stkR').style.width=(f*(1-done)).toFixed(1)+'px'}
+/* Safari: не перестворюємо ту саму сторінку (інакше блимає порожній папір) */
+function setFace(el,i){const h=face(i);if(el._h!==h){el.innerHTML=h;el._h=h}}
+function ready(el){const ims=[...el.querySelectorAll('img')].filter(im=>im.decode);if(!ims.length)return Promise.resolve();return Promise.race([Promise.all(ims.map(im=>im.decode().catch(()=>{}))),new Promise(r=>setTimeout(r,350))])}
 function paintR(){
-  pL.innerHTML=face(leftOf(sp));pR.innerHTML=face(rightOf(sp));
+  setFace(pL,leftOf(sp));setFace(pR,rightOf(sp));
   rb.classList.toggle('closed',two&&sp==0);
   $('rPrev').disabled=sp<=0;$('rNext').disabled=sp>=maxS();$('rRange').value=sp;
   const l=leftOf(sp),r=rightOf(sp);
@@ -1100,17 +1103,17 @@ function rustle(d){if(!sound||!actx)return;const len=Math.floor(actx.sampleRate*
   const s=actx.createBufferSource(),f=actx.createBiquadFilter(),g=actx.createGain();f.type="bandpass";f.frequency.value=2400;f.Q.value=.6;g.gain.value=.06;s.buffer=buf;s.connect(f).connect(g).connect(actx.destination);s.start()}
 function flipR(dir,dur){return new Promise(done=>{
   const lf=document.createElement('div');lf.className='lf';let fr,bk,from,to;
-  if(two){if(dir>0){pR.innerHTML=face(rightOf(sp+1));fr=rightOf(sp);bk=leftOf(sp+1);from=0;to=-180}
-          else{pL.innerHTML=face(leftOf(sp-1));fr=rightOf(sp-1);bk=leftOf(sp);from=-180;to=0}
+  if(two){if(dir>0){setFace(pR,rightOf(sp+1));fr=rightOf(sp);bk=leftOf(sp+1);from=0;to=-180}
+          else{setFace(pL,leftOf(sp-1));fr=rightOf(sp-1);bk=leftOf(sp);from=-180;to=0}
           if(dir>0&&sp==0)rb.classList.remove('closed');if(dir<0&&sp==1)rb.classList.add('closed')}
-  else{if(dir>0){pR.innerHTML=face(sp+1);fr=sp;bk=-2;from=0;to=-180}else{fr=sp-1;bk=-2;from=-180;to=0}}
+  else{if(dir>0){setFace(pR,sp+1);fr=sp;bk=-2;from=0;to=-180}else{fr=sp-1;bk=-2;from=-180;to=0}}
   lf.innerHTML=`<div class="fc ft R">${face(fr)}<div class="sh"></div></div><div class="fc bk L">${bk==-2?'<div class="blankp"></div><div class="age"></div>':face(bk)}<div class="sh"></div></div>`;
-  lf.style.transform=`rotateY(${from}deg)`;rb.appendChild(lf);rustle(dur);
+  lf.style.transform=`rotateY(${from}deg)`;Promise.all([ready(lf),ready(pL),ready(pR)]).then(()=>{rb.appendChild(lf);rustle(dur);
   const ez="cubic-bezier(.45,.05,.3,1)",mid=(from+to)/2;
   const an=lf.animate([{transform:`rotateY(${from}deg)`},{transform:`rotateY(${mid}deg) translateZ(${pw*.06}px) skewY(${dir>0?-2:2}deg)`,offset:.5},{transform:`rotateY(${to}deg)`}],{duration:dur,easing:ez,fill:"forwards"});
   lf.querySelectorAll('.sh').forEach(x=>x.animate([{opacity:0},{opacity:1},{opacity:0}],{duration:dur,easing:ez}));
   an.onfinish=()=>{sp+=dir;paintR();lf.remove();done()};
-})}
+})})}
 async function turnR(dir){if(busy)return;if(dir>0&&sp>=maxS())return;if(dir<0&&sp<=0)return;busy=true;await flipR(dir,RM?420:two&&((dir>0&&sp==0)||(dir<0&&sp==1))?1000:780);busy=false}
 $('rPrev').onclick=()=>turnR(-1);$('rNext').onclick=()=>turnR(1);
 $('rRange').addEventListener('input',e=>{if(busy)return;sp=+e.target.value;paintR()});
