@@ -70,7 +70,7 @@ nav.main a:hover,nav.main a.on{background:rgba(232,200,122,.1);color:var(--gold3
   background:linear-gradient(180deg,#fff6dc 10%,#e8c87a 60%,#b98c3e);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:0 0 40px rgba(232,200,122,.15)}
 .htop p{font-size:17px;color:#c9c6d8;margin:0 auto;max-width:520px}
 .orn{display:block;width:200px;max-width:60%;margin:8px auto;color:var(--gold2)}
-.case{position:relative;max-width:1180px;margin:40px auto 0;padding:16px 16px 2px;border-radius:4px;
+.case{position:relative;max-width:920px;margin:40px auto 0;padding:16px 16px 2px;border-radius:4px;
   background:linear-gradient(90deg,#1e1006,#4a2b12 2.5%,#3a210d 50%,#4a2b12 97.5%,#1e1006);box-shadow:0 40px 90px rgba(0,0,0,.65),inset 0 0 0 1px rgba(255,200,120,.08)}
 .case::before{content:"";position:absolute;left:-12px;right:-12px;top:-18px;height:22px;border-radius:3px;background:linear-gradient(180deg,#7a5226,#4f3013 60%,#2b1708);box-shadow:0 6px 12px rgba(0,0,0,.5),inset 0 -2px 0 rgba(212,170,90,.5)}
 .case .light{position:absolute;inset:0;pointer-events:none;z-index:4;border-radius:4px;
@@ -284,7 +284,7 @@ section{position:relative}
 @media(max-width:760px){.steps{grid-template-columns:1fr}}
 
 /* journal */
-.prod{position:relative;z-index:3;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:34px;align-items:center;max-width:1180px;margin:34px auto 0;padding:26px 34px 26px 26px;border-radius:18px;text-align:left;
+.prod{position:relative;z-index:3;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:34px;align-items:center;max-width:920px;margin:34px auto 0;padding:26px 34px 26px 26px;border-radius:18px;text-align:left;
   background:radial-gradient(ellipse 50% 120% at 12% 50%,rgba(240,190,100,.22),transparent 70%),linear-gradient(120deg,rgba(60,36,14,.92),rgba(22,16,30,.92) 60%,rgba(40,26,12,.92));
   border:1px solid rgba(232,200,122,.55);box-shadow:0 30px 70px rgba(0,0,0,.55),inset 0 0 0 1px rgba(255,230,170,.08),0 0 40px rgba(232,190,110,.15);overflow:hidden}
 .prod::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(105deg,transparent 35%,rgba(255,236,190,.16) 48%,transparent 60%);background-size:250% 100%;animation:sheen 5.5s ease-in-out infinite}
@@ -417,7 +417,7 @@ footer{padding:60px 0 40px;border-top:1px solid rgba(232,200,122,.12);overflow:h
       <div id="orn1"></div>
       <p>Вісім випусків, по одному до кожного свята року. Наведіть на корінець і натисніть, щоб відкрити.</p>
     </div>
-    <div class="case" id="case"><div class="row" id="row1"></div><div class="board"></div><div class="row" id="row2"></div><div class="board"></div><div class="row" id="row3"></div><div class="board"></div><div class="light"></div></div>
+    <div class="case" id="case"><div class="row" id="row1"></div><div class="board"></div><div class="row" id="row2"></div><div class="board"></div><div class="light"></div></div>
     <div class="libcap"><div class="info" aria-live="polite"><b id="lName">Йоль</b><span id="lSt">Випуск I · доступний</span><div class="lact"><button class="btn" id="lOpen">Відкрити журнал</button><div class="ybuy" id="lBuy"><button class="btn buy" data-buy="Журнал «Колесо року. Йоль» (PDF)" data-price="">Купити PDF</button><span class="price" id="yPrice"></span></div></div></div></div>
     <div class="prod" id="zhurnal">
       <div class="mock" aria-hidden="true"><div class="pb"><div class="pf"><i class="pfr"></i><div class="pic" id="prodIc"></div><b>Свічки</b><small>від Йолю до Старого Нового року</small><em>Наталія Журавель</em></div><div class="pp"></div><div class="ps"></div></div><div class="glow"></div></div>
@@ -644,7 +644,7 @@ function fillRow(id,start){let h=start||'',w=0,n=0;while(w<1500){const f=filler(
   if(n>3&&rnd()<.07){const gw=14+Math.round(rnd()*18);h+=`<div class="gap" style="width:${gw}px"></div>`;w+=gw;
     if(rnd()<.6){h+=f.html.replace('class="sp"','class="sp lean"').replace('style="','style="--ln:-'+(3+Math.round(gw/5))+'deg;--lo:0%;');w+=f.w+1;continue}}
   h+=f.html;w+=f.w+1}$(id).innerHTML=h}
-fillRow('row1',VOLS.map((v,i)=>vol(i)).join(''));fillRow('row2');fillRow('row3');
+fillRow('row1',VOLS.map((v,i)=>vol(i)).join(''));fillRow('row2');
 function showVol(i){const v=VOLS[i];$('lName').textContent=v.n;$('lSt').textContent=v.open?`Випуск ${ROM[i]} · доступний`:`Випуск ${ROM[i]} · очікується ${v.d}`;$('lOpen').textContent=v.open?'Відкрити журнал':'Очікується '+v.d;$('lOpen').disabled=!v.open;$('lOpen').dataset.v=i;$('lBuy').classList.toggle('hide',!v.open)}
 document.querySelectorAll('.vol').forEach(el=>{const i=+el.dataset.v;
   el.addEventListener('pointerenter',()=>showVol(i));el.addEventListener('focus',()=>showVol(i));
