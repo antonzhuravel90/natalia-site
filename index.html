@@ -1050,7 +1050,7 @@ function paintR(){
   $('rNum').textContent=sp==0?'Обкладинка':BK.pv?(Math.max(l,r)>=PAGES-1?'Кінець уривка':`Уривок · ${BK.n} сторінок`):two?(r<PAGES?`Сторінки ${l}–${r} з ${PAGES-1}`:`Сторінка ${l} з ${PAGES-1}`):(r==0?'Обкладинка':`Сторінка ${r} з ${PAGES-1}`);
   stacks();preload();
 }
-/* фон читалки: тихі звуки природи (вітер у лісі, потічок, вогонь у печі, рідкі пташки), синтез у браузері, без файлів */
+/* фон читалки: тихі звуки природи (вітер у лісі, потічок, вогонь у печі з потріскуванням, пташки), синтез у браузері, без файлів */
 const MUS=(()=>{let on=false,out=null,nodes=[],timer=null,nb=null;
   function noiseBuf(){if(nb)return nb;const L=actx.sampleRate*4;nb=actx.createBuffer(1,L,actx.sampleRate);const d=nb.getChannelData(0);let last=0;
     for(let i=0;i<L;i++){const w=Math.random()*2-1;last=(last+.02*w)/1.02;d[i]=last*3.5}return nb}
@@ -1063,27 +1063,29 @@ const MUS=(()=>{let on=false,out=null,nodes=[],timer=null,nb=null;
     lfo(.08,.05,wg.gain,.11);w.connect(wf).connect(wg).connect(out);
     /* потічок: тихий білий шум у верхах */
     const r=loop(wnoise()),rf=actx.createBiquadFilter(),rf2=actx.createBiquadFilter(),rg=actx.createGain();rf.type='highpass';rf.frequency.value=1800;rf2.type='lowpass';rf2.frequency.value=6000;
-    lfo(.31,.006,rg.gain,.022);r.connect(rf).connect(rf2).connect(rg).connect(out)}
+    lfo(.31,.006,rg.gain,.022);r.connect(rf).connect(rf2).connect(rg).connect(out);
+    /* вогонь у печі: тихе гудіння полум'я */
+    const fi=loop(noiseBuf()),ff=actx.createBiquadFilter(),fg=actx.createGain();ff.type='lowpass';ff.frequency.value=260;lfo(.7,.02,fg.gain,.07);fi.connect(ff).connect(fg).connect(out)}
   /* тріск поліна */
   function crackle(t){const L=Math.floor(actx.sampleRate*(.004+Math.random()*.012)),bf=actx.createBuffer(1,L,actx.sampleRate),d=bf.getChannelData(0);
     for(let i=0;i<L;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/L,2);const s=actx.createBufferSource(),f=actx.createBiquadFilter(),g=actx.createGain();
-    s.buffer=bf;f.type='bandpass';f.frequency.value=1500+Math.random()*2500;f.Q.value=1.2;g.gain.value=.05+Math.random()*.09;s.connect(f).connect(g).connect(out);s.start(t)}
+    s.buffer=bf;f.type='bandpass';f.frequency.value=1500+Math.random()*2500;f.Q.value=1.2;g.gain.value=.08+Math.random()*.14;s.connect(f).connect(g).connect(out);s.start(t)}
   /* пташка: кілька коротких свистів */
   function bird(t){const base=2600+Math.random()*1600,n=2+Math.floor(Math.random()*4);
     for(let k=0;k<n;k++){const o=actx.createOscillator(),g=actx.createGain(),st=t+k*(.11+Math.random()*.05),d=.07+Math.random()*.06;
       o.frequency.setValueAtTime(base*(1+Math.random()*.1),st);o.frequency.exponentialRampToValueAtTime(base*(.7+Math.random()*.5),st+d);
-      g.gain.setValueAtTime(0,st);g.gain.linearRampToValueAtTime(.012,st+.01);g.gain.exponentialRampToValueAtTime(.0004,st+d);o.connect(g).connect(out);o.start(st);o.stop(st+d+.02)}}
+      g.gain.setValueAtTime(0,st);g.gain.linearRampToValueAtTime(.017,st+.01);g.gain.exponentialRampToValueAtTime(.0004,st+d);o.connect(g).connect(out);o.start(st);o.stop(st+d+.02)}}
   /* сова вдалині, зрідка */
   function owl(t){[0,.55,.85].forEach((dt,k)=>{const o=actx.createOscillator(),g=actx.createGain(),f=actx.createBiquadFilter(),st=t+dt,d=k==0?.45:.28;
     o.type='sine';o.frequency.setValueAtTime(410,st);o.frequency.linearRampToValueAtTime(370,st+d);f.type='lowpass';f.frequency.value=900;
     g.gain.setValueAtTime(0,st);g.gain.linearRampToValueAtTime(.018,st+.08);g.gain.linearRampToValueAtTime(0,st+d);o.connect(f).connect(g).connect(out);o.start(st);o.stop(st+d+.05)})}
   let nextBird=0,nextOwl=0;
   function sched(){const n=actx.currentTime;
-    for(let k=0;k<3;k++)if(Math.random()<.35)crackle(n+Math.random()*.4);
-    if(Math.random()<.04)for(let k=0;k<4;k++)crackle(n+k*.03+Math.random()*.05);
-    if(n>nextBird){bird(n+.1);nextBird=n+6+Math.random()*12}
+    for(let k=0;k<5;k++)if(Math.random()<.45)crackle(n+Math.random()*.4);
+    if(Math.random()<.09)for(let k=0;k<5;k++)crackle(n+k*.03+Math.random()*.05);
+    if(n>nextBird){bird(n+.1);if(Math.random()<.4)bird(n+.9+Math.random()*.6);nextBird=n+3+Math.random()*6}
     if(n>nextOwl){if(nextOwl)owl(n+.2);nextOwl=n+28+Math.random()*30}}
-  return{start(){if(!actx||on)return;if(actx.state=='suspended')actx.resume();if(!out)build();on=true;const n=actx.currentTime;nextBird=n+3;nextOwl=n+15;
+  return{start(){if(!actx||on)return;if(actx.state=='suspended')actx.resume();if(!out)build();on=true;const n=actx.currentTime;nextBird=n+1.5;nextOwl=n+15;
       out.gain.cancelScheduledValues(n);out.gain.setValueAtTime(out.gain.value,n);out.gain.linearRampToValueAtTime(2.5,n+3);timer=setInterval(sched,400)},
     stop(){if(!on)return;on=false;clearInterval(timer);if(out){const n=actx.currentTime;out.gain.cancelScheduledValues(n);out.gain.setValueAtTime(out.gain.value,n);out.gain.linearRampToValueAtTime(0,n+.8)}},
     get on(){return on}}})();
