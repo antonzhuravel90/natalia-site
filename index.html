@@ -233,18 +233,19 @@ nav.main a:hover,nav.main a.on{background:rgba(232,200,122,.1);color:var(--gold3
 .ftree>svg{width:86%;color:#8c6238}.ftree .bird{position:absolute;width:30%;left:6%;top:6%}.ftree .bird svg{width:100%}
 .sp.lean{transform:rotateZ(var(--ln));transform-origin:var(--lo) 100%}
 .libcap{position:relative;z-index:3;display:flex;align-items:center;justify-content:center;gap:16px;margin-top:22px;text-align:center}
-.libcap b{display:block;font:500 30px var(--serif);color:var(--gold3);line-height:1.1}
-.libcap span{display:block;font-size:13px;color:#c9c6d8;margin:4px 0 10px}
+.libcap .info>b{display:block;font:500 30px var(--serif);color:var(--gold3);line-height:1.1}
+.libcap .info>span{display:block;font-size:13px;color:#c9c6d8;margin:4px 0 10px}
 .libcap .btn{min-height:42px;padding:.5em 1.4em;font-size:13px}
 .libcap .btn[disabled]{opacity:.55;cursor:default}
 .lact{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:12px 16px}
 .ybuy{display:flex;align-items:center;gap:12px}
 .ybuy .btn.buy{background:transparent;color:var(--gold3);border:1px solid rgba(232,200,122,.7);box-shadow:0 0 18px rgba(232,190,110,.25)}
 .ybuy .btn.buy:hover{background:rgba(232,200,122,.12)}
-.price{display:flex;flex-direction:column;align-items:flex-start;line-height:1.05;text-align:left;font-variant-numeric:lining-nums}
+.price{display:flex;flex-direction:column;align-items:flex-start;gap:5px;line-height:1;text-align:left;font-variant-numeric:lining-nums}
+.price .pv{display:flex;align-items:baseline;gap:8px}
 .price s{font:500 17px var(--serif);color:#a9a5ba;text-decoration-color:#e07a6a}
 .price b{font:700 30px var(--serif);color:var(--gold3)}
-.price small{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#1c1206;background:linear-gradient(180deg,#f6dc96,#d0a24c);padding:2px 7px;border-radius:99px;margin-top:3px}
+.price small{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#1c1206;background:linear-gradient(180deg,#f6dc96,#d0a24c);padding:2px 7px;border-radius:99px;margin-top:1px}
 .ybuy.hide{display:none}
 .rtop .rbuy{background:linear-gradient(180deg,#f0d48e,#c99a48);color:#1c1206;border-color:transparent;font-weight:600}
 #bookModal{z-index:95}
@@ -923,7 +924,7 @@ showVol(0);
 
 /* ціна журналу Йоль: акція до Нового року (за Києвом) */
 const PROMO=Date.now()<Date.parse('2027-01-01T00:00:00+02:00'),YPRICE=PROMO?333:555;
-$('yPrice').innerHTML=PROMO?'<s>555 грн</s><b>333 грн</b><small>акція до Нового року</small>':'<b>555 грн</b>';
+$('yPrice').innerHTML=PROMO?'<span class="pv"><s>555 грн</s><b>333 грн</b></span><small>акція до Нового року</small>':'<span class="pv"><b>555 грн</b></span>';
 document.querySelectorAll('[data-buy*="Йоль"]').forEach(b=>{b.dataset.buy=`Журнал «Колесо року. Йоль» (PDF), ${YPRICE} грн`});
 $('rBuy').textContent=`Купити PDF · ${YPRICE} грн`;
 $('yPrice2').innerHTML=PROMO?'<s>555 грн</s><b>333 грн</b><small class="pm">акція до Нового року</small>':'<b>555 грн</b><small>96 сторінок</small>';
