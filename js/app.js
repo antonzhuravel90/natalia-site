@@ -30,12 +30,37 @@ const money = n => n == null ? '' : `${n} грн`;
 const tgOn = !!(sb && C.telegram);
 const b64url = a => btoa(String.fromCharCode(...a)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 const tgBack = () => location.origin + location.pathname;
+/* tgMode 'widget' (типово): класичне вікно входу Telegram, повертає дані з підписом бота.
+   tgMode 'oidc': OpenID Connect з поверненням на сторінку (потрібна зареєстрована адреса повернення в BotFather). */
+const tgWidget = (C.tgMode || 'widget') !== 'oidc';
+async function tgSession(body){
+  const r = await fetch(C.url.replace(/\/$/,'') + '/functions/v1/telegram-login', {method:'POST',
+    headers:{'Content-Type':'application/json', apikey:C.key}, body:JSON.stringify(body)});
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok || !d.token_hash) throw new Error(d.error || 'tg');
+  const {error} = await sb.auth.verifyOtp({token_hash:d.token_hash, type:'magiclink'}); if (error) throw error;
+}
+let tgLib = null;
+const tgLoad = () => tgLib || (tgLib = new Promise((ok, bad) => {
+  const s = document.createElement('script'); s.src = C.tgWidgetJs || 'https://telegram.org/js/telegram-widget.js?22'; s.async = true;
+  s.onload = () => ok(); s.onerror = () => { tgLib = null; bad(new Error('tg script')); }; document.head.appendChild(s);
+}));
+if (tgOn && tgWidget) tgLoad().catch(() => {});
 async function tgStart(){
+  if (tgWidget) {
+    try { await tgLoad(); } catch { toast('Не вдалося відкрити Telegram. Перевірте інтернет і спробуйте ще раз', true); return; }
+    window.Telegram.Login.auth({bot_id: String(C.telegram), request_access: 'write', lang: 'uk'}, async user => {
+      if (!user) { toast('Вхід через Telegram скасовано', true); return; }
+      try { await tgSession({widget: user}); toast('Ви увійшли через Telegram'); }
+      catch (e) { console.warn(e); toast('Не вдалося увійти через Telegram. Спробуйте ще раз або увійдіть поштою', true); }
+    });
+    return;
+  }
   const v = b64url(crypto.getRandomValues(new Uint8Array(48))), st = b64url(crypto.getRandomValues(new Uint8Array(16)));
   sessionStorage.setItem('nz-tg', JSON.stringify({v, st}));
   const ch = b64url(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(v))));
   location.href = (C.tgAuthUrl || 'https://oauth.telegram.org/auth') + '?' + new URLSearchParams({response_type:'code', client_id:String(C.telegram),
-    redirect_uri:tgBack(), scope:'openid profile phone', state:st, code_challenge:ch, code_challenge_method:'S256', origin:location.origin});
+    redirect_uri:tgBack(), scope:'openid profile phone', state:st, code_challenge:ch, code_challenge_method:'S256'});
 }
 /* повертає true, якщо сторінка відкрилась після Telegram (вхід виконано або показано помилку) */
 async function tgFinish(){
@@ -46,11 +71,7 @@ async function tgFinish(){
   if (q.get('error') || !code) { toast('Вхід через Telegram скасовано', true); return true; }
   if (!saved || saved.st !== state) { toast('Не вдалося увійти через Telegram. Спробуйте ще раз', true); return true; }
   try {
-    const r = await fetch(C.url.replace(/\/$/,'') + '/functions/v1/telegram-login', {method:'POST',
-      headers:{'Content-Type':'application/json', apikey:C.key}, body:JSON.stringify({code, verifier:saved.v, redirect_uri:tgBack()})});
-    const d = await r.json().catch(() => ({}));
-    if (!r.ok || !d.token_hash) throw new Error(d.error || 'tg');
-    const {error} = await sb.auth.verifyOtp({token_hash:d.token_hash, type:'magiclink'}); if (error) throw error;
+    await tgSession({code, verifier:saved.v, redirect_uri:tgBack()});
     toast('Ви увійшли через Telegram');
   } catch (e) { console.warn(e); toast('Не вдалося увійти через Telegram. Спробуйте ще раз або увійдіть поштою', true); }
   return true;
@@ -85,7 +106,7 @@ function authPanel(root, opts){
         : mode==='forgot' ? '<button class="lnk" type="button" data-m="in">Повернутися до входу</button>' : ''}</div>
     </div>`;
     root.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { mode = b.dataset.m; draw(); });
-    const tb = root.querySelector('#tgBtn'); if (tb) tb.onclick = () => { tb.disabled = true; tgStart().catch(() => { tb.disabled = false; toast('Не вдалося відкрити Telegram', true); }); };
+    const tb = root.querySelector('#tgBtn'); if (tb) tb.onclick = () => { tb.disabled = true; tgStart().then(() => { if (tgWidget) tb.disabled = false; }).catch(() => { tb.disabled = false; toast('Не вдалося відкрити Telegram', true); }); };
     const f = root.querySelector('form');
     f.onsubmit = async ev => {
       ev.preventDefault();
