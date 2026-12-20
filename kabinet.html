@@ -9,6 +9,7 @@
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="theme-color" content="#0a1433">
+<script src="js/tma.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Cormorant+Infant:ital,wght@1,500&family=Montserrat:wght@400;500;600&display=swap" rel="stylesheet">
@@ -47,7 +48,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js"></script>
 <script src="js/app.js"></script>
 <script type="module">
-const {$, esc, toast, errText, sb, configured, authPanel, notConfigured, tgFinish, whoText} = window.APP;
+const {$, esc, toast, errText, sb, configured, authPanel, notConfigured, tgFinish, tmaLogin, whoText} = window.APP;
 const app = $('app');
 const PDFJS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/';
 let user = null, items = [], ready = false;
@@ -64,7 +65,12 @@ else {
   (async () => {
     if (/[?&](code|error)=/.test(location.search)) app.innerHTML = '<div class="auth"><p class="muted">Входимо через Telegram…</p></div>';
     await tgFinish();
-    const {data} = await sb.auth.getSession(); user = data.session && data.session.user || null; ready = true; if (!recovery) route();
+    let {data} = await sb.auth.getSession();
+    if (!data.session && window.IN_TMA) { // у міні-додатку Telegram входимо самі, без кнопок
+      app.innerHTML = '<div class="auth"><p class="muted">Входимо через Telegram…</p></div>';
+      if (await tmaLogin()) ({data} = await sb.auth.getSession());
+    }
+    user = data.session && data.session.user || null; ready = true; if (!recovery) route();
   })();
 }
 

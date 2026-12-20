@@ -76,10 +76,19 @@ async function tgFinish(){
   } catch (e) { console.warn(e); toast('Не вдалося увійти через Telegram. Спробуйте ще раз або увійдіть поштою', true); }
   return true;
 }
+/* вхід у міні-додатку Telegram: дані від самого Telegram (initData) -> та сама функція telegram-login */
+async function tmaLogin(){
+  if (!sb || !window.IN_TMA) return false;
+  const tg = await window.tmaReady; if (!tg || !tg.initData) return false;
+  try {
+    await tgSession({init_data: tg.initData});
+    return true;
+  } catch (e) { console.warn(e); toast('Не вдалося увійти через Telegram. Спробуйте ще раз або увійдіть поштою', true); return false; }
+}
 /* як показати користувача: @username для Telegram, інакше пошта */
 function whoText(u){ if (!u) return ''; const m = u.app_metadata || {}; if (m.tg_id) return m.tg_username ? '@' + m.tg_username : (m.tg_name || 'Telegram'); return u.email || ''; }
 const gOn = !!(sb && C.google);
-const tgBtnOnly = () => tgOn ? `<button class="btn tg" type="button" id="tgBtn"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M21.9 4.3 18.7 19.4c-.2 1.1-.9 1.3-1.8.8l-4.9-3.6-2.4 2.3c-.3.3-.5.5-1 .5l.3-5 9.1-8.2c.4-.4-.1-.6-.6-.2L6.2 13 1.4 11.5c-1-.3-1-1 .2-1.5L20.5 2.8c.9-.3 1.6.2 1.4 1.5z"/></svg>Увійти через Telegram</button>` : '';
+const tgBtnOnly = () => tgOn || window.IN_TMA ? `<button class="btn tg" type="button" id="tgBtn"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M21.9 4.3 18.7 19.4c-.2 1.1-.9 1.3-1.8.8l-4.9-3.6-2.4 2.3c-.3.3-.5.5-1 .5l.3-5 9.1-8.2c.4-.4-.1-.6-.6-.2L6.2 13 1.4 11.5c-1-.3-1-1 .2-1.5L20.5 2.8c.9-.3 1.6.2 1.4 1.5z"/></svg>Увійти через Telegram</button>` : '';
 const gBtn = () => gOn ? `<button class="btn gg" type="button" id="gBtn"><svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>Увійти через Google</button>` : '';
 const tgBtn = (noTg) => { const b = (noTg ? '' : tgBtnOnly()) + gBtn(); return b ? b + '<div class="or"><span>або поштою</span></div>' : ''; };
 async function gStart(){
@@ -113,7 +122,7 @@ function authPanel(root, opts){
         : mode==='forgot' ? '<button class="lnk" type="button" data-m="in">Повернутися до входу</button>' : ''}</div>
     </div>`;
     root.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { mode = b.dataset.m; draw(); });
-    const tb = root.querySelector('#tgBtn'); if (tb) tb.onclick = () => { tb.disabled = true; tgStart().then(() => { if (tgWidget) tb.disabled = false; }).catch(() => { tb.disabled = false; toast('Не вдалося відкрити Telegram', true); }); };
+    const tb = root.querySelector('#tgBtn'); if (tb) tb.onclick = () => { tb.disabled = true; if (window.IN_TMA) { tmaLogin().finally(() => { tb.disabled = false; }); return; } tgStart().then(() => { if (tgWidget) tb.disabled = false; }).catch(() => { tb.disabled = false; toast('Не вдалося відкрити Telegram', true); }); };
     const gb = root.querySelector('#gBtn'); if (gb) gb.onclick = () => { gb.disabled = true; gStart().catch(e => { console.warn(e); gb.disabled = false; toast('Не вдалося відкрити вхід через Google', true); }); };
     const f = root.querySelector('form');
     f.onsubmit = async ev => {
@@ -156,5 +165,5 @@ function notConfigured(root){
     <li>Вписати Project URL і publishable key у <code>js/config.js</code></li></ol></div>`;
 }
 
-window.APP = { $, esc, toast, errText, sb, configured, authPanel, notConfigured, promoOn, money, tgOn, gOn, tgFinish, whoText };
+window.APP = { $, esc, toast, errText, sb, configured, authPanel, notConfigured, promoOn, money, tgOn, gOn, tgFinish, tmaLogin, whoText };
 })();

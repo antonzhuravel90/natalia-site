@@ -74,6 +74,25 @@ async function verifyWidget(d: Record<string, unknown>): Promise<boolean> {
   return diff === 0 && age >= -300 && age < 86400;
 }
 
+/* ---------- міні-додаток: перевірка initData (core.telegram.org/bots/webapps, «Validating data for Third-Party Use») ---------- */
+// Підпис Ed25519 відкритим ключем Telegram; потрібен лише bot id (TG_CLIENT_ID), токен бота не потрібен.
+const TG_PUBKEY = env("TG_WEBAPP_PUBKEY", "e7bf03a2fa4602af4580703d88dda5bb59f32ed8b02a56c187fe7d34caed242d"); // production
+const INIT_MAX_AGE = Number(env("TG_INIT_MAX_AGE", "86400")); // секунд
+const hexBytes = (h: string) => Uint8Array.from(h.match(/../g) || [], (b) => parseInt(b, 16));
+async function verifyInitData(raw: string): Promise<Record<string, unknown>> {
+  const p = new URLSearchParams(raw), sig = p.get("signature");
+  if (!sig || !CLIENT_ID) throw new Error("no signature");
+  const check = `${CLIENT_ID}:WebAppData\n` + [...p.entries()].filter(([k]) => k !== "hash" && k !== "signature")
+    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([k, v]) => `${k}=${v}`).join("\n");
+  const key = await crypto.subtle.importKey("raw", hexBytes(TG_PUBKEY), { name: "Ed25519" }, false, ["verify"]);
+  if (!(await crypto.subtle.verify({ name: "Ed25519" }, key, b64uBytes(sig), new TextEncoder().encode(check)))) throw new Error("bad signature");
+  const age = Math.floor(Date.now() / 1000) - Number(p.get("auth_date") || 0);
+  if (!(age < INIT_MAX_AGE && age > -300)) throw new Error("init_data expired");
+  const u = JSON.parse(p.get("user") || "null");
+  if (!u || !u.id) throw new Error("no user");
+  return u;
+}
+
 /* ---------- адмін-API Supabase Auth ---------- */
 async function gotrue(path: string, method: string, body?: unknown) {
   const h: Record<string, string> = { apikey: SB_KEY, "Content-Type": "application/json" };
@@ -87,11 +106,19 @@ Deno.serve(async (req) => {
   const origin = req.headers.get("origin");
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors(origin) });
   if (req.method !== "POST") return json({ error: "method" }, 405, origin);
-  if (!SITE_URL || !SB_URL || !SB_KEY || !((CLIENT_ID && CLIENT_SECRET) || BOT_TOKEN)) return json({ error: "not_configured" }, 500, origin);
+  if (!SITE_URL || !SB_URL || !SB_KEY || !(CLIENT_ID || BOT_TOKEN)) return json({ error: "not_configured" }, 500, origin);
   try {
     const body = await req.json().catch(() => ({}));
-    let tgId = "", username = "", phone = "", name: string | null = null;
-    if (body && typeof body.widget === "object" && body.widget) {
+    let tgId = "", username = "", phone = "", name: string | null = null, keepPhone = false;
+    if (body && typeof body.init_data === "string") {
+      // міні-додаток Telegram: у initData немає телефону, тому збережений раніше телефон не чіпаємо
+      let u: Record<string, unknown>;
+      try { u = await verifyInitData(body.init_data); } catch (e) { console.warn("init_data", e instanceof Error ? e.message : e); return json({ error: "telegram_rejected" }, 401, origin); }
+      tgId = String(u.id ?? "").replace(/[^0-9]/g, "").slice(0, 40);
+      username = typeof u.username === "string" ? u.username.replace(/^@/, "").toLowerCase() : "";
+      name = [u.first_name, u.last_name].filter((x) => typeof x === "string" && x).join(" ").slice(0, 120) || null;
+      keepPhone = true;
+    } else if (body && typeof body.widget === "object" && body.widget) {
       // запасний шлях: класичний віджет (дані користувача з підписом бота)
       const w = body.widget as Record<string, unknown>;
       if (!(await verifyWidget(w))) return json({ error: "telegram_rejected" }, 401, origin);
@@ -121,7 +148,8 @@ Deno.serve(async (req) => {
       name = typeof c.name === "string" ? c.name.slice(0, 120) : null;
     }
     if (!tgId) return json({ error: "no_user" }, 401, origin);
-    const meta = { tg_id: tgId, tg_username: username || null, phone: phone || null, tg_name: name };
+    const meta: Record<string, string | null> = { tg_id: tgId, tg_username: username || null, tg_name: name };
+    if (!keepPhone) meta.phone = phone || null;
 
     // 3. користувач Supabase + одноразовий токен входу
     const email = `tg-${tgId}@${EMAIL_DOMAIN}`;
