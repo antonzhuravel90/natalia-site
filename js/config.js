@@ -3,7 +3,7 @@
    url, key: Supabase -> Project Settings -> API Keys (Project URL і publishable key).
    telegram: Client ID бота з @BotFather -> бот -> Login Widget (порожньо = без входу через Telegram). */
 window.SB_CONFIG = {
-  url: "",
-  key: "",
+  url: "https://zvnxyhblwfysrjhpydvz.supabase.co",
+  key: "sb_publishable_OiryVmtSHCpnusUpMEtpEQ_DvhJOeb-",
   telegram: ""
 };
