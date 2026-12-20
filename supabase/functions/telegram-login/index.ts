@@ -14,7 +14,10 @@ const TOKEN_URL = env("TG_TOKEN_URL", ISSUER + "/token");
 const JWKS_URL = env("TG_JWKS_URL", ISSUER + "/.well-known/jwks.json");
 const EMAIL_DOMAIN = env("TG_EMAIL_DOMAIN", "tg.zhuravel.win"); // службова адреса акаунта, листи туди не надсилаються
 const SB_URL = env("SUPABASE_URL").replace(/\/$/, "");
-const SB_KEY = env("SUPABASE_SERVICE_ROLE_KEY");
+// службовий ключ: у старих проєктах SUPABASE_SERVICE_ROLE_KEY, у нових ще й SUPABASE_SECRET_KEYS (JSON)
+const SB_KEY = env("SUPABASE_SERVICE_ROLE_KEY") || env("SUPABASE_SECRET_KEY") || (() => {
+  try { const o = JSON.parse(env("SUPABASE_SECRET_KEYS", "{}")); return String(o.default ?? Object.values(o)[0] ?? ""); } catch { return ""; }
+})();
 
 const cors = (origin: string | null) => ({
   "Access-Control-Allow-Origin": origin && SITE_URL && origin === new URL(SITE_URL).origin ? origin : (SITE_URL ? new URL(SITE_URL).origin : "*"),
