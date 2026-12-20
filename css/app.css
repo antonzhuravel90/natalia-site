@@ -80,6 +80,8 @@ input[type=checkbox]{width:auto;accent-color:var(--gold)}
 .tabs button{flex:1;background:none;border:0;color:var(--muted);font:500 var(--fs-xs) var(--sans);padding:.65em .8em;border-radius:var(--r-pill);cursor:pointer}
 .tabs button.on{background:var(--gold-a3);color:var(--gold3)}
 .panel .btn{width:100%}
+.btn.gg{background:#fff;border-color:#dadce0;color:#1f1f1f;box-shadow:0 8px 24px rgba(0,0,0,.18)}
+.btn.gg svg{flex:none}
 .btn.tg{background:linear-gradient(180deg,#3aa6e0,#2482c0);border-color:#2a8fd0;color:#fff;box-shadow:0 8px 24px rgba(42,143,208,.3)}
 .or{display:flex;align-items:center;gap:var(--s-3);margin:var(--s-4) 0;color:var(--muted2);font-size:var(--fs-xs)}
 .or::before,.or::after{content:"";flex:1;height:1px;background:var(--gold-a2)}

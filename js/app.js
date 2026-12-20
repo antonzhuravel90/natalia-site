@@ -30,12 +30,37 @@ const money = n => n == null ? '' : `${n} грн`;
 const tgOn = !!(sb && C.telegram);
 const b64url = a => btoa(String.fromCharCode(...a)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 const tgBack = () => location.origin + location.pathname;
+/* tgMode 'widget' (типово): класичне вікно входу Telegram, повертає дані з підписом бота.
+   tgMode 'oidc': OpenID Connect з поверненням на сторінку (потрібна зареєстрована адреса повернення в BotFather). */
+const tgWidget = (C.tgMode || 'widget') !== 'oidc';
+async function tgSession(body){
+  const r = await fetch(C.url.replace(/\/$/,'') + '/functions/v1/telegram-login', {method:'POST',
+    headers:{'Content-Type':'application/json', apikey:C.key}, body:JSON.stringify(body)});
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok || !d.token_hash) throw new Error(d.error || 'tg');
+  const {error} = await sb.auth.verifyOtp({token_hash:d.token_hash, type:'magiclink'}); if (error) throw error;
+}
+let tgLib = null;
+const tgLoad = () => tgLib || (tgLib = new Promise((ok, bad) => {
+  const s = document.createElement('script'); s.src = C.tgWidgetJs || 'https://telegram.org/js/telegram-widget.js?22'; s.async = true;
+  s.onload = () => ok(); s.onerror = () => { tgLib = null; bad(new Error('tg script')); }; document.head.appendChild(s);
+}));
+if (tgOn && tgWidget) tgLoad().catch(() => {});
 async function tgStart(){
+  if (tgWidget) {
+    try { await tgLoad(); } catch { toast('Не вдалося відкрити Telegram. Перевірте інтернет і спробуйте ще раз', true); return; }
+    window.Telegram.Login.auth({bot_id: String(C.telegram), request_access: 'write', lang: 'uk'}, async user => {
+      if (!user) { toast('Вхід через Telegram скасовано', true); return; }
+      try { await tgSession({widget: user}); toast('Ви увійшли через Telegram'); }
+      catch (e) { console.warn(e); toast('Не вдалося увійти через Telegram. Спробуйте ще раз або увійдіть поштою', true); }
+    });
+    return;
+  }
   const v = b64url(crypto.getRandomValues(new Uint8Array(48))), st = b64url(crypto.getRandomValues(new Uint8Array(16)));
   sessionStorage.setItem('nz-tg', JSON.stringify({v, st}));
   const ch = b64url(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(v))));
   location.href = (C.tgAuthUrl || 'https://oauth.telegram.org/auth') + '?' + new URLSearchParams({response_type:'code', client_id:String(C.telegram),
-    redirect_uri:tgBack(), scope:'openid profile phone', state:st, code_challenge:ch, code_challenge_method:'S256', origin:location.origin});
+    redirect_uri:tgBack(), scope:'openid profile phone', state:st, code_challenge:ch, code_challenge_method:'S256'});
 }
 /* повертає true, якщо сторінка відкрилась після Telegram (вхід виконано або показано помилку) */
 async function tgFinish(){
@@ -46,11 +71,7 @@ async function tgFinish(){
   if (q.get('error') || !code) { toast('Вхід через Telegram скасовано', true); return true; }
   if (!saved || saved.st !== state) { toast('Не вдалося увійти через Telegram. Спробуйте ще раз', true); return true; }
   try {
-    const r = await fetch(C.url.replace(/\/$/,'') + '/functions/v1/telegram-login', {method:'POST',
-      headers:{'Content-Type':'application/json', apikey:C.key}, body:JSON.stringify({code, verifier:saved.v, redirect_uri:tgBack()})});
-    const d = await r.json().catch(() => ({}));
-    if (!r.ok || !d.token_hash) throw new Error(d.error || 'tg');
-    const {error} = await sb.auth.verifyOtp({token_hash:d.token_hash, type:'magiclink'}); if (error) throw error;
+    await tgSession({code, verifier:saved.v, redirect_uri:tgBack()});
     toast('Ви увійшли через Telegram');
   } catch (e) { console.warn(e); toast('Не вдалося увійти через Telegram. Спробуйте ще раз або увійдіть поштою', true); }
   return true;
@@ -60,17 +81,20 @@ async function tmaLogin(){
   if (!sb || !window.IN_TMA) return false;
   const tg = await window.tmaReady; if (!tg || !tg.initData) return false;
   try {
-    const r = await fetch(C.url.replace(/\/$/,'') + '/functions/v1/telegram-login', {method:'POST',
-      headers:{'Content-Type':'application/json', apikey:C.key}, body:JSON.stringify({init_data: tg.initData})});
-    const d = await r.json().catch(() => ({}));
-    if (!r.ok || !d.token_hash) throw new Error(d.error || 'tma');
-    const {error} = await sb.auth.verifyOtp({token_hash:d.token_hash, type:'magiclink'}); if (error) throw error;
+    await tgSession({init_data: tg.initData});
     return true;
   } catch (e) { console.warn(e); toast('Не вдалося увійти через Telegram. Спробуйте ще раз або увійдіть поштою', true); return false; }
 }
 /* як показати користувача: @username для Telegram, інакше пошта */
 function whoText(u){ if (!u) return ''; const m = u.app_metadata || {}; if (m.tg_id) return m.tg_username ? '@' + m.tg_username : (m.tg_name || 'Telegram'); return u.email || ''; }
-const tgBtn = () => tgOn ? `<button class="btn tg" type="button" id="tgBtn"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M21.9 4.3 18.7 19.4c-.2 1.1-.9 1.3-1.8.8l-4.9-3.6-2.4 2.3c-.3.3-.5.5-1 .5l.3-5 9.1-8.2c.4-.4-.1-.6-.6-.2L6.2 13 1.4 11.5c-1-.3-1-1 .2-1.5L20.5 2.8c.9-.3 1.6.2 1.4 1.5z"/></svg>Увійти через Telegram</button><div class="or"><span>або поштою</span></div>` : '';
+const gOn = !!(sb && C.google);
+const tgBtnOnly = () => tgOn || window.IN_TMA ? `<button class="btn tg" type="button" id="tgBtn"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M21.9 4.3 18.7 19.4c-.2 1.1-.9 1.3-1.8.8l-4.9-3.6-2.4 2.3c-.3.3-.5.5-1 .5l.3-5 9.1-8.2c.4-.4-.1-.6-.6-.2L6.2 13 1.4 11.5c-1-.3-1-1 .2-1.5L20.5 2.8c.9-.3 1.6.2 1.4 1.5z"/></svg>Увійти через Telegram</button>` : '';
+const gBtn = () => gOn ? `<button class="btn gg" type="button" id="gBtn"><svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>Увійти через Google</button>` : '';
+const tgBtn = (noTg) => { const b = (noTg ? '' : tgBtnOnly()) + gBtn(); return b ? b + '<div class="or"><span>або поштою</span></div>' : ''; };
+async function gStart(){
+  const {error} = await sb.auth.signInWithOAuth({provider:'google', options:{redirectTo: location.origin + location.pathname}});
+  if (error) throw error;
+}
 
 /* ---------- форма входу / реєстрації / відновлення ---------- */
 function authPanel(root, opts){
@@ -83,11 +107,11 @@ function authPanel(root, opts){
       <div class="k">${esc(opts.kicker || 'Особистий кабінет')}</div>
       <h1>${titles[mode]}</h1>
       <p>${mode==='in' ? esc(opts.lead || 'Тут живуть ваші книги і журнали: читайте онлайн і завантажуйте PDF.')
-        : mode==='up' ? (tgOn ? 'Купували через Telegram? Просто увійдіть через Telegram. Або вкажіть пошту, яку ви назвали Наталі під час покупки.' : 'Вкажіть ту саму пошту, яку ви назвали Наталі під час покупки. Так ваші книги одразу зʼявляться в кабінеті.')
+        : mode==='up' ? (tgOn ? 'Купували через Telegram? Просто увійдіть через Telegram. Або вкажіть пошту, яку ви назвали Наталі під час покупки.' : gOn ? 'Увійдіть через Google або вкажіть пошту. Беріть ту саму пошту, яку ви назвали Наталі під час покупки, тоді книги одразу зʼявляться в кабінеті.' : 'Вкажіть ту саму пошту, яку ви назвали Наталі під час покупки. Так ваші книги одразу зʼявляться в кабінеті.')
         : mode==='forgot' ? 'Надішлемо на пошту посилання, щоб задати новий пароль.'
         : 'Придумайте новий пароль, щонайменше 8 символів.'}</p>
       ${mode==='in'||mode==='up' ? `<div class="tabs" role="tablist"><button type="button" data-m="in" class="${mode==='in'?'on':''}">Увійти</button>${opts.noSignup?'':`<button type="button" data-m="up" class="${mode==='up'?'on':''}">Зареєструватися</button>`}</div>`:''}
-      ${(mode==='in'||mode==='up') && !opts.noTelegram ? tgBtn() : ''}
+      ${(mode==='in'||mode==='up') ? tgBtn(opts.noTelegram) : ''}
       <form novalidate>
         ${mode!=='reset' ? `<div class="f"><label for="aEmail">Пошта</label><input id="aEmail" type="email" autocomplete="email" inputmode="email" required></div>`:''}
         ${mode!=='forgot' ? `<div class="f"><label for="aPass">${mode==='reset'?'Новий пароль':'Пароль'}</label><input id="aPass" type="password" minlength="8" autocomplete="${mode==='in'?'current-password':'new-password'}" required></div>`:''}
@@ -98,7 +122,8 @@ function authPanel(root, opts){
         : mode==='forgot' ? '<button class="lnk" type="button" data-m="in">Повернутися до входу</button>' : ''}</div>
     </div>`;
     root.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { mode = b.dataset.m; draw(); });
-    const tb = root.querySelector('#tgBtn'); if (tb) tb.onclick = () => { tb.disabled = true; if (window.IN_TMA) { tmaLogin().finally(() => { tb.disabled = false; }); return; } tgStart().catch(() => { tb.disabled = false; toast('Не вдалося відкрити Telegram', true); }); };
+    const tb = root.querySelector('#tgBtn'); if (tb) tb.onclick = () => { tb.disabled = true; if (window.IN_TMA) { tmaLogin().finally(() => { tb.disabled = false; }); return; } tgStart().then(() => { if (tgWidget) tb.disabled = false; }).catch(() => { tb.disabled = false; toast('Не вдалося відкрити Telegram', true); }); };
+    const gb = root.querySelector('#gBtn'); if (gb) gb.onclick = () => { gb.disabled = true; gStart().catch(e => { console.warn(e); gb.disabled = false; toast('Не вдалося відкрити вхід через Google', true); }); };
     const f = root.querySelector('form');
     f.onsubmit = async ev => {
       ev.preventDefault();
@@ -140,5 +165,5 @@ function notConfigured(root){
     <li>Вписати Project URL і publishable key у <code>js/config.js</code></li></ol></div>`;
 }
 
-window.APP = { $, esc, toast, errText, sb, configured, authPanel, notConfigured, promoOn, money, tgOn, tgFinish, tmaLogin, whoText };
+window.APP = { $, esc, toast, errText, sb, configured, authPanel, notConfigured, promoOn, money, tgOn, gOn, tgFinish, tmaLogin, whoText };
 })();

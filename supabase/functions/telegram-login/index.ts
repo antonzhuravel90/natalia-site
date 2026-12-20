@@ -4,12 +4,11 @@
 //
 // Кроки: код від Telegram -> id_token (з client secret і PKCE) -> перевірка підпису (JWKS), iss, aud, exp
 //        -> користувач Supabase з app_metadata {tg_id, tg_username, phone} -> одноразовий токен входу для сайту.
-// Міні-додаток Telegram надсилає замість коду {init_data}: перевіряємо підпис Ed25519 відкритим ключем Telegram
-//        (bot id = TG_CLIENT_ID, токен бота не потрібен), далі той самий користувач і той самий токен входу.
 
 const env = (k: string, d = "") => Deno.env.get(k) ?? d;
 const CLIENT_ID = env("TG_CLIENT_ID");
 const CLIENT_SECRET = env("TG_CLIENT_SECRET");
+const BOT_TOKEN = env("TG_BOT_TOKEN"); // для класичного віджета входу (запасний шлях без redirect_uri)
 const SITE_URL = env("SITE_URL").replace(/\/$/, "");
 const ISSUER = env("TG_ISSUER", "https://oauth.telegram.org");
 const TOKEN_URL = env("TG_TOKEN_URL", ISSUER + "/token");
@@ -39,9 +38,10 @@ async function jwks(force = false): Promise<(JsonWebKey & { kid?: string })[]> {
   const r = await fetch(JWKS_URL); if (!r.ok) throw new Error("jwks " + r.status);
   jwksCache = { at: Date.now(), keys: (await r.json()).keys || [] }; return jwksCache.keys;
 }
-const ALGS: Record<string, { imp: RsaHashedImportParams | EcKeyImportParams; ver: AlgorithmIdentifier | EcdsaParams }> = {
+const ALGS: Record<string, { imp: Algorithm | RsaHashedImportParams | EcKeyImportParams; ver: AlgorithmIdentifier | EcdsaParams }> = {
   RS256: { imp: { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, ver: { name: "RSASSA-PKCS1-v1_5" } },
   ES256: { imp: { name: "ECDSA", namedCurve: "P-256" }, ver: { name: "ECDSA", hash: "SHA-256" } as EcdsaParams },
+  EdDSA: { imp: { name: "Ed25519" }, ver: { name: "Ed25519" } },
 };
 async function verifyIdToken(tok: string): Promise<Record<string, unknown>> {
   const [h, p, s] = tok.split("."); if (!h || !p || !s) throw new Error("token format");
@@ -60,13 +60,28 @@ async function verifyIdToken(tok: string): Promise<Record<string, unknown>> {
   return c;
 }
 
-/* ---------- перевірка initData міні-додатку (core.telegram.org/bots/webapps, «Validating data for Third-Party Use») ---------- */
+/* ---------- класичний віджет Telegram: перевірка hash (HMAC-SHA256 з ключем SHA256(bot token)) ---------- */
+async function verifyWidget(d: Record<string, unknown>): Promise<boolean> {
+  if (!BOT_TOKEN || typeof d.hash !== "string") return false;
+  const dcs = Object.keys(d).filter((k) => k !== "hash" && d[k] !== undefined && d[k] !== null).sort().map((k) => `${k}=${d[k]}`).join("\n");
+  const secret = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(BOT_TOKEN));
+  const key = await crypto.subtle.importKey("raw", secret, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const sig = new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(dcs)));
+  const hex = [...sig].map((b) => b.toString(16).padStart(2, "0")).join("");
+  if (hex.length !== d.hash.length) return false;
+  let diff = 0; for (let i = 0; i < hex.length; i++) diff |= hex.charCodeAt(i) ^ (d.hash as string).toLowerCase().charCodeAt(i);
+  const age = Date.now() / 1000 - Number(d.auth_date);
+  return diff === 0 && age >= -300 && age < 86400;
+}
+
+/* ---------- міні-додаток: перевірка initData (core.telegram.org/bots/webapps, «Validating data for Third-Party Use») ---------- */
+// Підпис Ed25519 відкритим ключем Telegram; потрібен лише bot id (TG_CLIENT_ID), токен бота не потрібен.
 const TG_PUBKEY = env("TG_WEBAPP_PUBKEY", "e7bf03a2fa4602af4580703d88dda5bb59f32ed8b02a56c187fe7d34caed242d"); // production
 const INIT_MAX_AGE = Number(env("TG_INIT_MAX_AGE", "86400")); // секунд
 const hexBytes = (h: string) => Uint8Array.from(h.match(/../g) || [], (b) => parseInt(b, 16));
 async function verifyInitData(raw: string): Promise<Record<string, unknown>> {
   const p = new URLSearchParams(raw), sig = p.get("signature");
-  if (!sig) throw new Error("no signature");
+  if (!sig || !CLIENT_ID) throw new Error("no signature");
   const check = `${CLIENT_ID}:WebAppData\n` + [...p.entries()].filter(([k]) => k !== "hash" && k !== "signature")
     .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([k, v]) => `${k}=${v}`).join("\n");
   const key = await crypto.subtle.importKey("raw", hexBytes(TG_PUBKEY), { name: "Ed25519" }, false, ["verify"]);
@@ -87,48 +102,54 @@ async function gotrue(path: string, method: string, body?: unknown) {
   return { ok: r.ok, status: r.status, d };
 }
 
-/* ---------- вхід через сторінку Telegram (OpenID Connect) ---------- */
-async function viaOidc(code: string, verifier: string, redirect_uri: string): Promise<Record<string, string | null>> {
-  // 1. код -> id_token
-  const tr = await fetch(TOKEN_URL, {
-    method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded", Authorization: "Basic " + btoa(`${CLIENT_ID}:${CLIENT_SECRET}`) },
-    body: new URLSearchParams({ grant_type: "authorization_code", code, redirect_uri, client_id: CLIENT_ID, code_verifier: verifier }),
-  });
-  const tok = await tr.json().catch(() => ({}));
-  if (!tr.ok || !tok.id_token) { console.warn("token", tr.status, tok.error); return { tg_id: null }; }
-  // 2. перевірка токена
-  const c = await verifyIdToken(tok.id_token);
-  const tgId = String(c.id ?? c.sub ?? "").replace(/[^a-zA-Z0-9]/g, "").slice(0, 40);
-  const username = typeof c.preferred_username === "string" ? c.preferred_username.replace(/^@/, "").toLowerCase() : "";
-  const phone = typeof c.phone_number === "string" && c.phone_number_verified !== false ? c.phone_number.replace(/\D/g, "") : "";
-  return { tg_id: tgId || null, tg_username: username || null, phone: phone || null, tg_name: typeof c.name === "string" ? c.name.slice(0, 120) : null };
-}
-
 Deno.serve(async (req) => {
   const origin = req.headers.get("origin");
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors(origin) });
   if (req.method !== "POST") return json({ error: "method" }, 405, origin);
-  if (!CLIENT_ID || !CLIENT_SECRET || !SITE_URL || !SB_URL || !SB_KEY) return json({ error: "not_configured" }, 500, origin);
+  if (!SITE_URL || !SB_URL || !SB_KEY || !(CLIENT_ID || BOT_TOKEN)) return json({ error: "not_configured" }, 500, origin);
   try {
     const body = await req.json().catch(() => ({}));
-    let meta: Record<string, string | null>;
-    if (typeof body.init_data === "string") {
-      // міні-додаток: у initData немає телефону, тому phone не чіпаємо (не затираємо збережений раніше)
+    let tgId = "", username = "", phone = "", name: string | null = null, keepPhone = false;
+    if (body && typeof body.init_data === "string") {
+      // міні-додаток Telegram: у initData немає телефону, тому збережений раніше телефон не чіпаємо
       let u: Record<string, unknown>;
       try { u = await verifyInitData(body.init_data); } catch (e) { console.warn("init_data", e instanceof Error ? e.message : e); return json({ error: "telegram_rejected" }, 401, origin); }
-      const tgId = String(u.id).replace(/[^a-zA-Z0-9]/g, "").slice(0, 40);
-      const username = typeof u.username === "string" ? u.username.replace(/^@/, "").toLowerCase() : "";
-      const name = [u.first_name, u.last_name].filter((x) => typeof x === "string" && x).join(" ").slice(0, 120);
-      meta = { tg_id: tgId, tg_username: username || null, tg_name: name || null };
+      tgId = String(u.id ?? "").replace(/[^0-9]/g, "").slice(0, 40);
+      username = typeof u.username === "string" ? u.username.replace(/^@/, "").toLowerCase() : "";
+      name = [u.first_name, u.last_name].filter((x) => typeof x === "string" && x).join(" ").slice(0, 120) || null;
+      keepPhone = true;
+    } else if (body && typeof body.widget === "object" && body.widget) {
+      // запасний шлях: класичний віджет (дані користувача з підписом бота)
+      const w = body.widget as Record<string, unknown>;
+      if (!(await verifyWidget(w))) return json({ error: "telegram_rejected" }, 401, origin);
+      tgId = String(w.id ?? "").replace(/[^0-9]/g, "").slice(0, 40);
+      username = typeof w.username === "string" ? w.username.replace(/^@/, "").toLowerCase() : "";
+      name = [w.first_name, w.last_name].filter((x) => typeof x === "string" && x).join(" ").slice(0, 120) || null;
     } else {
-      const { code, verifier, redirect_uri } = body;
+      const { code, verifier, redirect_uri } = body || {};
+      if (!CLIENT_ID || !CLIENT_SECRET) return json({ error: "not_configured" }, 500, origin);
       if (typeof code !== "string" || typeof verifier !== "string" || typeof redirect_uri !== "string") return json({ error: "bad_request" }, 400, origin);
       if (!redirect_uri.startsWith(SITE_URL + "/")) return json({ error: "bad_redirect" }, 400, origin);
-      meta = await viaOidc(code, verifier, redirect_uri);
-      if (!meta.tg_id) return json({ error: "telegram_rejected" }, 401, origin);
+
+      // 1. код -> id_token
+      const tr = await fetch(TOKEN_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded", Authorization: "Basic " + btoa(`${CLIENT_ID}:${CLIENT_SECRET}`) },
+        body: new URLSearchParams({ grant_type: "authorization_code", code, redirect_uri, client_id: CLIENT_ID, code_verifier: verifier }),
+      });
+      const tok = await tr.json().catch(() => ({}));
+      if (!tr.ok || !tok.id_token) { console.warn("token", tr.status, tok.error); return json({ error: "telegram_rejected" }, 401, origin); }
+
+      // 2. перевірка токена
+      const c = await verifyIdToken(tok.id_token);
+      tgId = String(c.id ?? c.sub ?? "").replace(/[^a-zA-Z0-9]/g, "").slice(0, 40);
+      username = typeof c.preferred_username === "string" ? c.preferred_username.replace(/^@/, "").toLowerCase() : "";
+      phone = typeof c.phone_number === "string" && c.phone_number_verified !== false ? c.phone_number.replace(/\D/g, "") : "";
+      name = typeof c.name === "string" ? c.name.slice(0, 120) : null;
     }
-    const tgId = meta.tg_id as string, username = meta.tg_username || "", phone = meta.phone || "";
+    if (!tgId) return json({ error: "no_user" }, 401, origin);
+    const meta: Record<string, string | null> = { tg_id: tgId, tg_username: username || null, tg_name: name };
+    if (!keepPhone) meta.phone = phone || null;
 
     // 3. користувач Supabase + одноразовий токен входу
     const email = `tg-${tgId}@${EMAIL_DOMAIN}`;
