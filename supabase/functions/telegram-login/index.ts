@@ -37,9 +37,10 @@ async function jwks(force = false): Promise<(JsonWebKey & { kid?: string })[]> {
   const r = await fetch(JWKS_URL); if (!r.ok) throw new Error("jwks " + r.status);
   jwksCache = { at: Date.now(), keys: (await r.json()).keys || [] }; return jwksCache.keys;
 }
-const ALGS: Record<string, { imp: RsaHashedImportParams | EcKeyImportParams; ver: AlgorithmIdentifier | EcdsaParams }> = {
+const ALGS: Record<string, { imp: Algorithm | RsaHashedImportParams | EcKeyImportParams; ver: AlgorithmIdentifier | EcdsaParams }> = {
   RS256: { imp: { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, ver: { name: "RSASSA-PKCS1-v1_5" } },
   ES256: { imp: { name: "ECDSA", namedCurve: "P-256" }, ver: { name: "ECDSA", hash: "SHA-256" } as EcdsaParams },
+  EdDSA: { imp: { name: "Ed25519" }, ver: { name: "Ed25519" } },
 };
 async function verifyIdToken(tok: string): Promise<Record<string, unknown>> {
   const [h, p, s] = tok.split("."); if (!h || !p || !s) throw new Error("token format");
