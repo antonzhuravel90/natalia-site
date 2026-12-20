@@ -35,7 +35,7 @@ async function tgStart(){
   sessionStorage.setItem('nz-tg', JSON.stringify({v, st}));
   const ch = b64url(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(v))));
   location.href = (C.tgAuthUrl || 'https://oauth.telegram.org/auth') + '?' + new URLSearchParams({response_type:'code', client_id:String(C.telegram),
-    redirect_uri:tgBack(), scope:'openid profile phone', state:st, code_challenge:ch, code_challenge_method:'S256'});
+    redirect_uri:tgBack(), scope:'openid profile phone', state:st, code_challenge:ch, code_challenge_method:'S256', origin:location.origin});
 }
 /* повертає true, якщо сторінка відкрилась після Telegram (вхід виконано або показано помилку) */
 async function tgFinish(){
