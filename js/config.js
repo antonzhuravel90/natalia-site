@@ -5,5 +5,5 @@
 window.SB_CONFIG = {
   url: "https://zvnxyhblwfysrjhpydvz.supabase.co",
   key: "sb_publishable_OiryVmtSHCpnusUpMEtpEQ_DvhJOeb-",
-  telegram: ""
+  telegram: "9076011771"
 };
