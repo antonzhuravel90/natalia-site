@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Адмінка · Наталі Журавель</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon.ico" sizes="any">
+<meta name="theme-color" content="#0a1433">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Cormorant+Infant:ital,wght@1,500&family=Montserrat:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="logo" href="./"><svg viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="3"><circle cx="60" cy="60" r="44"/><circle cx="60" cy="60" r="10"/><path d="M60 16v34M60 70v34M16 60h34M70 60h34M29 29l24 24M67 67l24 24M91 29L67 53M53 67L29 91"/></svg>Адмінка</a>
+  <span class="sp"></span>
+  <span class="who" id="who"></span>
+  <a class="btn sm line" href="kabinet.html">Кабінет</a>
+  <button class="btn sm line" id="out" hidden>Вийти</button>
+</div></header>
+<main id="app"><div class="auth"><p class="muted">Завантаження…</p></div></main>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script src="js/config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js"></script>
+<script src="js/app.js"></script>
+<script type="module">
+const {$, esc, toast, errText, sb, configured, authPanel, notConfigured, promoOn, money, whoText} = window.APP;
+const app = $('app');
+const PDFJS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/';
+const ICONS = {cards:'Карти таро', rune:'Руна', tree:'Дерево роду', moon:'Місяць', candle:'Свічка', eye:'Око', sun:'Сонце', wheel:'Колесо року', book:'Книга'};
+let user = null, tab = 'products', products = [], editing = null;
+
+if (!configured || !sb) notConfigured(app);
+else {
+  sb.auth.onAuthStateChange((ev, s) => { const u = s && s.user; if ((u && u.id) !== (user && user.id)) { user = u || null; route(); } });
+  sb.auth.getSession().then(({data}) => { user = data.session && data.session.user || null; route(); });
+}
+$('out').onclick = () => sb.auth.signOut();
+
+async function route(){
+  $('who').textContent = whoText(user); $('out').hidden = !user;
+  if (!user) { app.innerHTML = '<div class="auth" id="authBox"></div>'; authPanel($('authBox'), {kicker:'Адмінка', lead:'Вхід для Наталі.', noSignup:true, noTelegram:true}); return; }
+  const {data: isAdm} = await sb.rpc('is_admin');
+  if (!isAdm) { app.innerHTML = `<div class="auth"><div class="panel"><div class="k">Адмінка</div><h1>Немає доступу</h1><p>Пошта <b>${esc(user.email)}</b> не має прав адміністратора.</p><a class="btn line" href="kabinet.html">До мого кабінету</a></div></div>`; return; }
+  shell();
+}
+
+function shell(){
+  app.innerHTML = `<section class="page"><div class="wrap">
+    <div class="phead"><div><div class="k">Керування сайтом</div><h1>Адмінка</h1></div><a class="btn sm line" href="./" target="_blank" rel="noopener">Відкрити сайт</a></div>
+    <nav class="atabs" id="tabs">
+      <button data-t="products">Продукти</button><button data-t="grants">Доступи клієнтам</button>
+      <button data-t="clients">Клієнти</button><button data-t="content">Тексти сайту</button>
+    </nav><div id="pane"></div></div></section>`;
+  $('tabs').querySelectorAll('button').forEach(b => b.onclick = () => { tab = b.dataset.t; editing = null; draw(); });
+  draw();
+}
+function draw(){
+  $('tabs').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.t === tab));
+  ({products: drawProducts, grants: drawGrants, clients: drawClients, content: drawContent})[tab]();
+}
+async function loadProducts(){
+  const {data, error} = await sb.from('products').select('*').order('sort').order('created_at');
+  if (error) { toast(errText(error), true); return []; }
+  return products = data;
+}
+/* кнопка, що просить другого натискання замість діалогу */
+function confirmBtn(btn, label, fn){
+  btn.onclick = async () => {
+    if (btn.dataset.arm) { delete btn.dataset.arm; btn.disabled = true; try { await fn(); } finally { btn.disabled = false; } return; }
+    const old = btn.textContent; btn.dataset.arm = 1; btn.textContent = label;
+    setTimeout(() => { if (btn.isConnected && btn.dataset.arm) { delete btn.dataset.arm; btn.textContent = old; } }, 3500);
+  };
+}
+
+/* ===================== ПРОДУКТИ ===================== */
+async function drawProducts(){
+  const pane = $('pane');
+  if (editing) return drawEditor();
+  pane.innerHTML = '<div class="card"><p class="muted">Завантажую…</p></div>';
+  await loadProducts();
+  const {data: gs} = await sb.from('grants').select('product_id');
+  const cnt = {}; (gs || []).forEach(g => cnt[g.product_id] = (cnt[g.product_id] || 0) + 1);
+  pane.innerHTML = `<div class="card">
+    <div class="bar"><h2 style="margin:0;flex:1">Продукти</h2><button class="btn" id="addP">Додати продукт</button></div>
+    <p class="muted" style="margin-top:0">Те, що позначено «у крамниці», показується на сайті в розділі «Крамниця». Повний PDF бачать лише клієнти з доступом.</p>
+    <div class="scroll"><table class="tbl"><thead><tr><th></th><th>Назва</th><th>Ціна</th><th>Стан</th><th>Клієнтів</th><th></th></tr></thead><tbody>
+    ${products.map((p,i) => `<tr><td>${p.cover_url ? `<img src="${esc(p.cover_url)}" alt="">` : '<img alt="">'}</td>
+      <td><b>${esc(p.title)}</b><div class="muted" style="font-size:12px">${esc(p.id)}</div></td>
+      <td>${promoOn(p) ? `<s class="muted">${money(p.old_price)}</s> ${money(p.price)}` : (money(p.price) || '<span class="muted">за запитом</span>')}</td>
+      <td>${p.published ? '<span class="pill ok">у крамниці</span>' : '<span class="pill off">приховано</span>'}${p.file_path ? '<span class="pill">PDF</span>' : '<span class="pill off">без PDF</span>'}${p.preview_pages ? `<span class="pill">уривок ${p.preview_pages} с.</span>` : ''}</td>
+      <td>${cnt[p.id] || 0}</td>
+      <td class="r"><button class="btn sm line" data-e="${i}">Редагувати</button></td></tr>`).join('') || '<tr><td colspan="6" class="muted">Ще немає продуктів</td></tr>'}
+    </tbody></table></div></div>`;
+  $('addP').onclick = () => { editing = {_new:true, id:'', title:'', subtitle:'', badge:'', description:'', inside:[], price:null, old_price:null, promo_until:null, promo_label:'', price_note:'PDF-книга', cover_url:'', preview_base:'', preview_pages:0, page_ratio:.707, pages_total:null, file_path:'', hot:false, sort:(products.length + 1) * 10, published:false}; drawEditor(); };
+  pane.querySelectorAll('[data-e]').forEach(b => b.onclick = () => { editing = {...products[b.dataset.e]}; drawEditor(); });
+}
+
+const toLocal = iso => { if (!iso) return ''; const d = new Date(iso); const z = n => String(n).padStart(2,'0'); return `${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}T${z(d.getHours())}:${z(d.getMinutes())}`; };
+const slugify = s => { const m = {а:'a',б:'b',в:'v',г:'h',ґ:'g',д:'d',е:'e',є:'ie',ж:'zh',з:'z',и:'y',і:'i',ї:'i',й:'i',к:'k',л:'l',м:'m',н:'n',о:'o',п:'p',р:'r',с:'s',т:'t',у:'u',ф:'f',х:'kh',ц:'ts',ч:'ch',ш:'sh',щ:'shch',ь:'',ю:'iu',я:'ia',"'":'','’':''};
+  return s.toLowerCase().split('').map(c => m[c] ?? c).join('').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,40); };
+
+function drawEditor(){
+  const p = editing, pane = $('pane');
+  pane.innerHTML = `<div class="card">
+    <div class="bar"><button class="btn sm line" id="back">← До списку</button><h2 style="margin:0;flex:1">${p._new ? 'Новий продукт' : esc(p.title)}</h2></div>
+    <div class="row2">
+      <div class="f"><label for="eTitle">Назва</label><input id="eTitle" value="${esc(p.title)}"></div>
+      <div class="f"><label for="eId">Код (латиницею, для посилань і файлів)</label><input id="eId" value="${esc(p.id)}" ${p._new ? '' : 'disabled'} placeholder="napryklad-imbolk"><div class="hint">${p._new ? 'Заповниться сам із назви. Після створення не змінюється.' : 'Не змінюється.'}</div></div>
+    </div>
+    <div class="row2">
+      <div class="f"><label for="eSub">Підзаголовок</label><input id="eSub" value="${esc(p.subtitle)}"></div>
+      <div class="f"><label for="eBadge">Мітка над назвою</label><input id="eBadge" value="${esc(p.badge)}" placeholder="Журнал · випуск II"></div>
+    </div>
+    <div class="f"><label for="eDesc">Опис</label><textarea id="eDesc">${esc(p.description)}</textarea></div>
+    <div class="f"><label for="eIns">Що всередині (кожен пункт з нового рядка)</label><textarea id="eIns" style="min-height:140px">${esc((p.inside || []).join('\n'))}</textarea></div>
+    <h3>Ціна</h3>
+    <div class="row3">
+      <div class="f"><label for="ePrice">Ціна, грн</label><input id="ePrice" type="number" min="0" inputmode="numeric" value="${p.price ?? ''}" placeholder="порожньо = за запитом"></div>
+      <div class="f"><label for="eOld">Стара ціна (акція), грн</label><input id="eOld" type="number" min="0" inputmode="numeric" value="${p.old_price ?? ''}"></div>
+      <div class="f"><label for="eUntil">Акція діє до</label><input id="eUntil" type="datetime-local" value="${toLocal(p.promo_until)}"></div>
+    </div>
+    <div class="row2">
+      <div class="f"><label for="eLabel">Підпис акції</label><input id="eLabel" value="${esc(p.promo_label)}" placeholder="акція до 21 грудня"></div>
+      <div class="f"><label for="eNote">Підпис під ціною</label><input id="eNote" value="${esc(p.price_note)}" placeholder="PDF-книга"></div>
+    </div>
+    <h3>Файли</h3>
+    <div class="row2">
+      <div class="f"><label>Обкладинка</label>
+        <div style="display:flex;gap:16px;align-items:center"><span class="covbox"><img class="covprev" id="cPrev" ${p.cover_url ? `src="${esc(p.cover_url)}"` : ''} alt=""></span>
+        <div><input type="file" id="cFile" accept="image/*"><div class="hint">JPG або PNG. Зменшимо до 900 px автоматично.</div></div></div></div>
+      <div class="f"><label>Повний PDF (бачать лише клієнти з доступом)</label>
+        <div class="drop"><input type="file" id="pFile" accept="application/pdf">
+        <div class="hint" id="pInfo">${p.file_path ? `Завантажено: ${p.pages_total || '?'} сторінок. Новий файл замінить старий.` : 'Файл ще не завантажено.'}</div>
+        <div class="prog" id="pProg" hidden><i></i></div></div>
+        <div class="row2" style="margin-top:12px"><div><label for="ePv">Уривок на сайті, сторінок</label><input id="ePv" type="number" min="0" max="120" value="${p.preview_pages || 0}"></div>
+        <div style="display:flex;align-items:end"><button class="btn sm line" id="mkPv" ${p.file_path ? '' : 'disabled'}>Оновити уривок з PDF</button></div></div>
+        <div class="hint">Перші сторінки PDF стануть уривком, який можна погортати в крамниці. 0 = без уривка.</div>
+      </div>
+    </div>
+    <h3>Показ на сайті</h3>
+    <div class="row3">
+      <label class="chk"><input type="checkbox" id="ePub" ${p.published ? 'checked' : ''}> Показувати в крамниці</label>
+      <label class="chk"><input type="checkbox" id="eHot" ${p.hot ? 'checked' : ''}> Виділити картку</label>
+      <div class="f"><label for="eSort">Порядок (менше = вище)</label><input id="eSort" type="number" value="${p.sort ?? 100}"></div>
+    </div>
+    <div class="sticky">${p._new ? '' : '<button class="btn danger" id="del">Видалити продукт</button><span style="flex:1"></span>'}<button class="btn line" id="cancel">Скасувати</button><button class="btn" id="save">${p._new ? 'Створити' : 'Зберегти'}</button></div>
+  </div>`;
+  $('back').onclick = $('cancel').onclick = () => { editing = null; draw(); };
+  if (p._new) $('eTitle').oninput = () => { if (!$('eId').dataset.touched) $('eId').value = slugify($('eTitle').value); };
+  if (p._new) $('eId').oninput = () => { $('eId').dataset.touched = 1; };
+  $('cFile').onchange = () => { const f = $('cFile').files[0]; if (f) { $('cPrev').src = URL.createObjectURL(f); } };
+  $('save').onclick = saveProduct;
+  $('mkPv').onclick = () => rebuildPreview();
+  if (!p._new) confirmBtn($('del'), 'Точно видалити? Натисніть ще раз', deleteProduct);
+}
+
+function collect(){
+  const p = editing, num = v => v === '' ? null : Math.max(0, Math.round(+v));
+  p.title = $('eTitle').value.trim(); if (p._new) p.id = $('eId').value.trim();
+  p.subtitle = $('eSub').value.trim(); p.badge = $('eBadge').value.trim(); p.description = $('eDesc').value.trim();
+  p.inside = $('eIns').value.split('\n').map(s => s.trim()).filter(Boolean);
+  p.price = num($('ePrice').value); p.old_price = num($('eOld').value);
+  p.promo_until = $('eUntil').value ? new Date($('eUntil').value).toISOString() : null;
+  p.promo_label = $('eLabel').value.trim(); p.price_note = $('eNote').value.trim();
+  p.preview_pages = num($('ePv').value) || 0; p.published = $('ePub').checked; p.hot = $('eHot').checked; p.sort = +$('eSort').value || 100;
+}
+const row = p => { const {_new, created_at, updated_at, ...r} = p; return r; };
+
+async function saveProduct(){
+  collect(); const p = editing, btn = $('save');
+  if (!p.title) return toast('Вкажіть назву', true);
+  if (!/^[a-z0-9-]{2,40}$/.test(p.id)) return toast('Код: латинські літери, цифри і дефіс, 2–40 символів', true);
+  btn.disabled = true;
+  try {
+    if (p._new) { const {error} = await sb.from('products').insert(row(p)); if (error) throw error; delete p._new; }
+    const cf = $('cFile').files[0];
+    if (cf) { p.cover_url = await uploadCover(await shrink(cf, 900), p.id); }
+    const pf = $('pFile').files[0];
+    if (pf) await uploadPdf(pf);
+    const {error} = await sb.from('products').update(row(p)).eq('id', p.id); if (error) throw error;
+    toast('Збережено'); editing = null; draw();
+  } catch (e) { toast(/duplicate key/.test(e.message || '') ? 'Продукт з таким кодом уже є' : errText(e), true); }
+  finally { if (btn.isConnected) btn.disabled = false; }
+}
+async function deleteProduct(){
+  const p = editing;
+  try {
+    if (p.file_path) await sb.storage.from('products').remove([p.file_path]);
+    const {error} = await sb.from('products').delete().eq('id', p.id); if (error) throw error;
+    toast('Продукт видалено'); editing = null; draw();
+  } catch (e) { toast(errText(e), true); }
+}
+
+/* ---- файли ---- */
+let pdfjs = null;
+async function lib(){ if (!pdfjs) { pdfjs = await import(PDFJS + 'pdf.min.mjs'); pdfjs.GlobalWorkerOptions.workerSrc = PDFJS + 'pdf.worker.min.mjs'; } return pdfjs; }
+const pubUrl = path => sb.storage.from('media').getPublicUrl(path).data.publicUrl;
+const canvasBlob = (c, q) => new Promise(r => c.toBlob(r, 'image/jpeg', q || .84));
+async function shrink(file, max){
+  const img = await createImageBitmap(file); const k = Math.min(1, max / Math.max(img.width, img.height));
+  const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); return canvasBlob(c, .86);
+}
+async function uploadCover(blob, id){
+  const path = `covers/${id}-${Date.now()}.jpg`;
+  const {error} = await sb.storage.from('media').upload(path, blob, {contentType:'image/jpeg', upsert:false}); if (error) throw error;
+  return pubUrl(path);
+}
+function prog(v, text){ const b = $('pProg'); if (!b) return; b.hidden = v == null; b.firstElementChild.style.width = Math.round((v || 0) * 100) + '%'; if (text) $('pInfo').textContent = text; }
+async function renderPage(doc, n, width){
+  const pg = await doc.getPage(n), vp1 = pg.getViewport({scale:1}), vp = pg.getViewport({scale: width / vp1.width});
+  const c = document.createElement('canvas'); c.width = Math.round(vp.width); c.height = Math.round(vp.height);
+  await pg.render({canvasContext: c.getContext('2d'), viewport: vp}).promise; return c;
+}
+async function makePreview(doc, n){
+  const p = editing, dir = `previews/${p.id}/${Date.now()}`;
+  n = Math.min(n, doc.numPages);
+  for (let i = 1; i <= n; i++) {
+    prog(.5 + .5 * (i - 1) / n, `Готую уривок: сторінка ${i} з ${n}…`);
+    const blob = await canvasBlob(await renderPage(doc, i, 1100), .82);
+    const {error} = await sb.storage.from('media').upload(`${dir}/p-${String(i).padStart(2,'0')}.jpg`, blob, {contentType:'image/jpeg', upsert:false});
+    if (error) throw error;
+  }
+  p.preview_base = pubUrl(dir); p.preview_pages = n;
+}
+async function uploadPdf(file){
+  const p = editing; prog(0, 'Читаю PDF…');
+  const L = await lib(); const buf = await file.arrayBuffer();
+  const doc = await L.getDocument({data: buf.slice(0)}).promise;
+  const vp = (await doc.getPage(1)).getViewport({scale:1});
+  p.pages_total = doc.numPages; p.page_ratio = +(vp.width / vp.height).toFixed(3);
+  prog(.1, `Завантажую PDF (${(file.size / 1048576).toFixed(1)} МБ)…`);
+  const path = `${p.id}/${Date.now()}.pdf`, old = p.file_path;
+  const {error} = await sb.storage.from('products').upload(path, new Blob([buf], {type:'application/pdf'}), {contentType:'application/pdf', upsert:false});
+  if (error) throw error;
+  p.file_path = path; if (old && old !== path) sb.storage.from('products').remove([old]);
+  if (!p.cover_url && !$('cFile').files[0]) { prog(.45, 'Роблю обкладинку з першої сторінки…'); p.cover_url = await uploadCover(await canvasBlob(await renderPage(doc, 1, 900), .86), p.id); }
+  if (p.preview_pages > 0) await makePreview(doc, p.preview_pages);
+  prog(null, `Готово: ${p.pages_total} сторінок.`); doc.destroy();
+}
+async function rebuildPreview(){
+  collect(); const p = editing, btn = $('mkPv');
+  if (!p.file_path) return toast('Спершу завантажте PDF', true);
+  btn.disabled = true;
+  try {
+    if (p.preview_pages > 0) {
+      const {data, error} = await sb.storage.from('products').download(p.file_path); if (error) throw error;
+      const doc = await (await lib()).getDocument({data: await data.arrayBuffer()}).promise;
+      await makePreview(doc, p.preview_pages); doc.destroy();
+    } else p.preview_base = '';
+    const {error} = await sb.from('products').update({preview_base: p.preview_base, preview_pages: p.preview_pages}).eq('id', p.id); if (error) throw error;
+    prog(null, `Уривок оновлено: ${p.preview_pages} сторінок.`); toast('Уривок оновлено');
+  } catch (e) { toast(errText(e), true); prog(null); }
+  finally { btn.disabled = false; }
+}
+
+/* ===================== ДОСТУПИ ===================== */
+async function drawGrants(prefill){
+  const pane = $('pane');
+  if (!products.length) await loadProducts();
+  pane.innerHTML = `<div class="card"><h2>Відкрити доступ</h2>
+      <p class="muted" style="margin-top:0">Вкажіть @username клієнта в Telegram, його телефон або пошту. Якщо клієнт ще не заходив у кабінет, книга зʼявиться одразу після першого входу через Telegram (за @username чи телефоном) або реєстрації на цю пошту.</p>
+      <div class="row2"><div class="f"><label for="gEm">Клієнт: @username, телефон або пошта (можна кілька, кожен з нового рядка)</label><textarea id="gEm" style="min-height:52px" placeholder="@client_name">${esc(prefill || '')}</textarea><div class="hint">Приклади: @olena_k · +380 67 123 45 67 · olena@gmail.com</div></div>
+      <div><div class="f"><label for="gPr">Продукт</label><select id="gPr">${products.map(p => `<option value="${esc(p.id)}">${esc(p.title)}</option>`).join('')}</select></div>
+      <div class="f"><label for="gNote">Нотатка (необовʼязково)</label><input id="gNote" placeholder="оплата 21.12, Monobank"></div></div></div>
+      <button class="btn" id="gAdd">Відкрити доступ</button></div>
+    <div class="card"><div class="bar"><h2 style="margin:0;flex:1">Видані доступи</h2>
+      <div class="f"><label for="gQ">Пошук</label><input id="gQ" type="search" placeholder="@username, телефон, пошта"></div>
+      <div class="f"><label for="gF">Продукт</label><select id="gF"><option value="">Усі</option>${products.map(p => `<option value="${esc(p.id)}">${esc(p.title)}</option>`).join('')}</select></div></div>
+      <div class="scroll" id="gList"><p class="muted">Завантажую…</p></div></div>`;
+  $('gAdd').onclick = addGrant;
+  $('gQ').oninput = $('gF').onchange = listGrants;
+  listGrants();
+}
+let grantsCache = [];
+async function listGrants(){
+  const box = $('gList'); if (!box) return;
+  if (!grantsCache.length || !listGrants.fresh) {
+    const {data, error} = await sb.from('grants').select('*').order('created_at', {ascending:false});
+    if (error) { box.innerHTML = `<p class="err">${esc(errText(error))}</p>`; return; }
+    grantsCache = data; listGrants.fresh = true;
+  }
+  const q = ($('gQ').value || '').trim().toLowerCase(), f = $('gF').value, title = id => (products.find(p => p.id === id) || {}).title || id;
+  const qd = q.replace(/\D/g, ''), qa = q.replace(/^@/, '');
+  const rows = grantsCache.filter(g => (!q || (g.email || '').includes(qa) || (g.tg_username || '').includes(qa) || (qd.length > 2 && (g.phone || '').includes(qd))) && (!f || g.product_id === f));
+  box.innerHTML = rows.length ? `<table class="tbl"><thead><tr><th>Клієнт</th><th>Продукт</th><th>Коли</th><th>Нотатка</th><th></th></tr></thead><tbody>${rows.map(g => `<tr>
+      <td>${esc(whoGrant(g))}</td><td>${esc(title(g.product_id))}</td><td>${new Date(g.created_at).toLocaleDateString('uk-UA')}</td><td class="muted">${esc(g.note)}</td>
+      <td class="r"><button class="btn sm danger" data-rm="${g.id}">Забрати</button></td></tr>`).join('')}</tbody></table>` : '<p class="muted">Нічого не знайдено</p>';
+  box.querySelectorAll('[data-rm]').forEach(b => confirmBtn(b, 'Точно?', async () => {
+    const {error} = await sb.from('grants').delete().eq('id', b.dataset.rm);
+    if (error) return toast(errText(error), true);
+    toast('Доступ забрано'); listGrants.fresh = false; listGrants();
+  }));
+}
+const whoGrant = g => g.email || (g.tg_username ? '@' + g.tg_username : (g.phone ? '+' + g.phone : ''));
+/* рядок -> {email} | {tg_username} | {phone}; null, якщо не розпізнано */
+function parseWho(s){
+  s = s.trim(); if (!s) return null;
+  const tme = s.match(/^(?:https?:\/\/)?t\.me\/([A-Za-z0-9_]{4,32})\/?$/); if (tme) s = '@' + tme[1];
+  if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s)) return {email: s.toLowerCase()};
+  if (/^@?[A-Za-z][A-Za-z0-9_]{3,31}$/.test(s)) return {tg_username: s.replace(/^@/, '').toLowerCase()};
+  const d = s.replace(/[\s()+\-.]/g, ''); if (/^\d{9,15}$/.test(d)) return {phone: d.length === 10 && d[0] === '0' ? '38' + d : d};
+  return null;
+}
+async function addGrant(){
+  const lines = $('gEm').value.split(/[\n,;]+/).map(s => s.trim()).filter(Boolean);
+  if (!lines.length) return toast('Вкажіть клієнта: @username, телефон або пошту', true);
+  const parsed = lines.map(l => [l, parseWho(l)]), bad = parsed.filter(p => !p[1]).map(p => p[0]);
+  if (bad.length) return toast('Не розпізнано: ' + bad.join(', '), true);
+  const pid = $('gPr').value, note = $('gNote').value.trim(), btn = $('gAdd');
+  btn.disabled = true;
+  let error = null;
+  for (const kind of ['email', 'tg_username', 'phone']) {
+    const vals = [...new Set(parsed.map(p => p[1][kind]).filter(Boolean))];
+    if (!vals.length) continue;
+    const r = await sb.from('grants').upsert(vals.map(v => ({[kind]: v, product_id: pid, note})), {onConflict: kind + ',product_id'});
+    if (r.error) { error = r.error; break; }
+  }
+  btn.disabled = false;
+  if (error) return toast(errText(error), true);
+  toast(lines.length > 1 ? `Доступ відкрито для ${lines.length} клієнтів` : 'Доступ відкрито');
+  $('gEm').value = ''; $('gNote').value = ''; listGrants.fresh = false; listGrants();
+}
+
+/* ===================== КЛІЄНТИ ===================== */
+async function drawClients(){
+  const pane = $('pane');
+  pane.innerHTML = '<div class="card"><h2>Зареєстровані клієнти</h2><div class="scroll" id="cList"><p class="muted">Завантажую…</p></div></div>';
+  if (!products.length) await loadProducts();
+  const {data, error} = await sb.rpc('admin_list_users');
+  const box = $('cList');
+  if (error) { box.innerHTML = `<p class="err">${esc(errText(error))}</p>`; return; }
+  const title = id => (products.find(p => p.id === id) || {}).title || id, d = s => s ? new Date(s).toLocaleDateString('uk-UA') : '—';
+  box.innerHTML = data.length ? `<table class="tbl"><thead><tr><th>Клієнт</th><th>Реєстрація</th><th>Останній вхід</th><th>Книги</th><th></th></tr></thead><tbody>${data.map(u => `<tr>
+    <td>${u.email ? esc(u.email) : `<span class="pill">Telegram</span> ${esc(u.tg_username ? '@' + u.tg_username : '')} ${esc(u.tg_name || '')}${u.phone ? `<div class="muted" style="font-size:12px">+${esc(u.phone)}</div>` : ''}`}${u.email && !u.confirmed ? ' <span class="pill off">пошта не підтверджена</span>' : ''}</td><td>${d(u.created_at)}</td><td>${d(u.last_sign_in_at)}</td>
+    <td>${(u.products || []).map(id => `<span class="pill">${esc(title(id))}</span>`).join('') || '<span class="muted">немає</span>'}</td>
+    <td class="r"><button class="btn sm line" data-g="${esc(u.email || (u.tg_username ? '@' + u.tg_username : (u.phone ? '+' + u.phone : '')))}">Відкрити доступ</button></td></tr>`).join('')}</tbody></table>` : '<p class="muted">Ще ніхто не зареєструвався</p>';
+  box.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { tab = 'grants'; $('tabs').querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.t === tab)); drawGrants(b.dataset.g); });
+}
+
+/* ===================== ТЕКСТИ САЙТУ ===================== */
+let content = {};
+async function drawContent(){
+  const pane = $('pane');
+  pane.innerHTML = '<div class="card"><p class="muted">Завантажую…</p></div>';
+  const {data, error} = await sb.from('site_content').select('key,value');
+  if (error) { pane.innerHTML = `<div class="card"><p class="err">${esc(errText(error))}</p></div>`; return; }
+  content = Object.fromEntries(data.map(r => [r.key, r.value]));
+  const a = content.about || {}, l = content.links || {};
+  pane.innerHTML = `
+    <div class="card"><h2>Послуги</h2><p class="muted" style="margin-top:0">Картки в розділі «Послуги». Кнопка «Записатися» біля кожної відкриває запис з назвою послуги.</p>
+      <div class="list" id="svc"></div><div class="bar" style="margin-top:16px"><button class="btn sm line" data-add="svc">Додати послугу</button><span style="flex:1"></span><button class="btn" data-save="services">Зберегти послуги</button></div></div>
+    <div class="card"><h2>Навчання</h2><div class="list" id="lrn"></div>
+      <div class="bar" style="margin-top:16px"><button class="btn sm line" data-add="lrn">Додати напрям</button><span style="flex:1"></span><button class="btn" data-save="learn">Зберегти навчання</button></div></div>
+    <div class="card"><h2>Про мене</h2>
+      <div class="f"><label for="aRoles">Хто я (рядок під імʼям)</label><input id="aRoles" value="${esc(a.roles)}"></div>
+      <div class="f"><label for="aText">Текст</label><textarea id="aText">${esc(a.text)}</textarea></div>
+      <div class="row2"><div class="f"><label for="aTags">Напрями роботи (кожен з нового рядка)</label><textarea id="aTags" style="min-height:150px">${esc((a.tags || []).join('\n'))}</textarea></div>
+      <div class="f"><label for="aLearn">Навчання (кожен з нового рядка)</label><textarea id="aLearn" style="min-height:150px">${esc((a.learn || []).join('\n'))}</textarea></div></div>
+      <div class="bar"><span style="flex:1"></span><button class="btn" data-save="about">Зберегти «Про мене»</button></div></div>
+    <div class="card"><h2>Контакти</h2>
+      <div class="row3"><div class="f"><label for="lTg">Особистий Телеграм (запис і покупки)</label><input id="lTg" value="${esc(l.telegram)}"></div>
+      <div class="f"><label for="lIg">Інстаграм</label><input id="lIg" value="${esc(l.instagram)}"></div>
+      <div class="f"><label for="lCh">Телеграм-канал</label><input id="lCh" value="${esc(l.channel)}"></div></div>
+      <div class="bar"><span style="flex:1"></span><button class="btn" data-save="links">Зберегти контакти</button></div></div>`;
+  const lists = {svc: (content.services || []).map(x => ({...x})), lrn: (content.learn || []).map(x => ({...x}))};
+  const drawList = id => {
+    const box = $(id), arr = lists[id];
+    box.innerHTML = arr.map((s, i) => `<div class="li">
+      <div><label>Значок</label><select data-k="il" data-i="${i}">${Object.entries(ICONS).map(([k,v]) => `<option value="${k}" ${s.il === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
+      <div><label>Назва</label><input data-k="n" data-i="${i}" value="${esc(s.n)}"></div>
+      <div><label>Короткий опис</label><textarea data-k="who" data-i="${i}" style="min-height:60px">${esc(s.who)}</textarea></div>
+      <div class="mv"><button data-up="${i}" aria-label="Вище">↑</button><button data-dn="${i}" aria-label="Нижче">↓</button><button data-x="${i}" aria-label="Прибрати">×</button></div></div>`).join('') || '<p class="muted">Порожньо</p>';
+    box.querySelectorAll('[data-k]').forEach(el => el.oninput = el.onchange = () => { arr[el.dataset.i][el.dataset.k] = el.value; });
+    box.querySelectorAll('[data-up]').forEach(b => b.onclick = () => { const i = +b.dataset.up; if (i > 0) { [arr[i-1], arr[i]] = [arr[i], arr[i-1]]; drawList(id); } });
+    box.querySelectorAll('[data-dn]').forEach(b => b.onclick = () => { const i = +b.dataset.dn; if (i < arr.length - 1) { [arr[i+1], arr[i]] = [arr[i], arr[i+1]]; drawList(id); } });
+    box.querySelectorAll('[data-x]').forEach(b => b.onclick = () => { arr.splice(+b.dataset.x, 1); drawList(id); });
+  };
+  drawList('svc'); drawList('lrn');
+  pane.querySelectorAll('[data-add]').forEach(b => b.onclick = () => { lists[b.dataset.add].push({n:'', il:'candle', who:''}); drawList(b.dataset.add); });
+  const lines = id => $(id).value.split('\n').map(s => s.trim()).filter(Boolean);
+  const build = {
+    services: () => lists.svc.filter(s => s.n.trim()).map(s => ({n:s.n.trim(), il:s.il, who:s.who.trim()})),
+    learn: () => lists.lrn.filter(s => s.n.trim()).map(s => ({n:s.n.trim(), il:s.il, who:s.who.trim()})),
+    about: () => ({roles: $('aRoles').value.trim(), text: $('aText').value.trim(), tags: lines('aTags'), learn: lines('aLearn')}),
+    links: () => { const v = {telegram: $('lTg').value.trim(), instagram: $('lIg').value.trim(), channel: $('lCh').value.trim()};
+      for (const [k, u] of Object.entries(v)) if (u && !/^https:\/\//.test(u)) throw new Error('Посилання має починатися з https://'); return v; }
+  };
+  pane.querySelectorAll('[data-save]').forEach(b => b.onclick = async () => {
+    const key = b.dataset.save; let value;
+    try { value = build[key](); } catch (e) { return toast(e.message, true); }
+    b.disabled = true;
+    const {error} = await sb.from('site_content').upsert({key, value});
+    b.disabled = false;
+    if (error) return toast(errText(error), true);
+    content[key] = value; toast('Збережено. На сайті зміни видно після оновлення сторінки');
+  });
+}
+</script>
+</body>
+</html>

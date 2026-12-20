@@ -92,6 +92,8 @@ header.solid{background:rgba(8,20,50,.9);border-color:var(--gold-a2)}
 nav.main{display:flex;gap:var(--s-1);margin-left:auto}
 nav.main a{text-decoration:none;font:500 var(--fs-sm) var(--sans);padding:var(--s-3) var(--s-4);border-radius:var(--r-pill);color:#e8dcbc;transition:background var(--t-fast),color var(--t-fast)}
 nav.main a:hover,nav.main a.on{background:var(--gold-a2);color:var(--gold3)}
+nav.main a.cab{border:1px solid var(--gold-a3);color:var(--gold3)}
+html:not(.sb-on) .cab{display:none!important}
 .burger{display:none;margin-left:auto;width:46px;height:46px;border-radius:50%;border:1px solid var(--gold-a5);background:transparent}
 .burger span{display:block;width:18px;height:1.5px;background:var(--gold2);margin:var(--s-1) auto;transition:var(--t-fast)}
 #mnav{position:fixed;inset:68px 0 auto;z-index:var(--z-menu);background:rgba(8,20,50,.98);padding:var(--s-3) var(--s-4) var(--s-5);display:none;border-bottom:1px solid var(--gold-a3)}
@@ -644,13 +646,14 @@ html.lock,html.lock body{overflow:hidden}
       <a href="#pro-mene" data-s="pro-mene">Про мене</a>
       <a href="#poslugy" data-s="poslugy">Послуги</a>
       <a href="#kontakty" data-s="kontakty">Контакти</a>
+      <a href="kabinet.html" class="cab">Мій кабінет</a>
     </nav>
     <button class="btn sm" data-book="Консультація">Записатися</button>
     <button class="burger" id="burger" aria-label="Меню" aria-expanded="false"><span></span><span></span><span></span></button>
   </div>
 </header>
 <div id="mnav">
-  <a href="#case">Журнал «Колесо року»</a><a href="#zhurnal">Крамниця</a><a href="#pro-mene">Про мене</a><a href="#poslugy">Послуги</a><a href="#kontakty">Контакти</a>
+  <a href="#case">Журнал «Колесо року»</a><a href="#zhurnal">Крамниця</a><a href="#pro-mene">Про мене</a><a href="#poslugy">Послуги</a><a href="#kontakty">Контакти</a><a href="kabinet.html" class="cab">Мій кабінет</a>
   <button class="btn" data-book="Консультація">Записатися</button>
 </div>
 
@@ -751,7 +754,7 @@ html.lock,html.lock body{overflow:hidden}
 <footer>
   <div class="wrap">
     <div class="wordmark"><span>Магія всередині тебе</span></div>
-    <div class="fline"><span>Таро · свічкова магія · енергопрактики</span><span><a href="#poslugy">Послуги</a> · <a href="#case">Журнал</a> · <a href="#zhurnal">Крамниця</a> · <a href="#pro-mene">Про мене</a> · <a href="#kontakty">Контакти</a></span></div>
+    <div class="fline"><span>Таро · свічкова магія · енергопрактики</span><span><a href="#poslugy">Послуги</a> · <a href="#case">Журнал</a> · <a href="#zhurnal">Крамниця</a> · <a href="#pro-mene">Про мене</a> · <a href="#kontakty">Контакти</a><span class="cab"> · <a href="kabinet.html">Мій кабінет</a></span></span></div>
   </div>
 </footer>
 
@@ -1025,7 +1028,7 @@ $('orn1').innerHTML=svg('<path d="M10 15h70M120 15h70"/><path d="M100 4l8 11-8 1
 const BOOKS={yol:{dir:'yol',n:48,r:.682,pv:1,t:'Уривок: Колесо року. Йоль',buy:`Журнал «Колесо року. Йоль» (PDF), ${YPRICE} грн`,bt:`Купити PDF · ${YPRICE} грн`,full:`Увесь журнал: 96 сторінок, PDF за ${YPRICE} грн.`},
   svichky:{dir:'svichky',n:8,r:.707,pv:1,t:'Уривок: Свічки від Йолю до Старого Нового року',buy:'PDF-книга «Свічки від Йолю до Старого Нового року», 585 грн',bt:'Купити PDF · 585 грн',full:'Уся книга-практика: 86 сторінок, PDF за 585 грн.'},
   solyar:{dir:'solyar',n:8,r:.705,pv:1,t:'Уривок: 12 свічок на соляр',buy:'Книга-практика «12 свічок на соляр», 444 грн',bt:'Купити PDF · 444 грн',full:'Уся книга-практика: 62 сторінки, PDF за 444 грн.'}};
-let BK=BOOKS.yol,PAGES=96;const pad=n=>String(n).padStart(2,'0'),src=i=>`${BK.dir}/${ZOOM>1.05?'hd/':''}p-${pad(i+1)}.jpg`;
+let BK=BOOKS.yol,PAGES=96;const pad=n=>String(n).padStart(2,'0'),src=i=>`${BK.dir}/${ZOOM>1.05&&!BK.nohd?'hd/':''}p-${pad(i+1)}.jpg`;
 const rb=$('rb'),pL=$('pL'),pR=$('pR');
 let two=true,sp=0,busy=false,pw=400,sound=false,actx=null,ZOOM=1,pts=0;
 const leftOf=s=>two?(s==0?-1:2*s-1):-1, rightOf=s=>two?(s==0?0:2*s):s;
@@ -1220,7 +1223,11 @@ if(READ){openReader()}
 addEventListener('resize',sizeSky);
 sizeSky();onScroll();
 if(RM){sky(0)}else{requestAnimationFrame(sky)}
+/* для js/live.js: дані з адмінки */
+window.SITE={LINKS,BOOKS,cardH,I,RM,pvOpen};
 }
 </script>
+<script src="js/config.js"></script>
+<script src="js/live.js"></script>
 </body>
 </html>
