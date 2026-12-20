@@ -4,6 +4,8 @@
 //
 // Кроки: код від Telegram -> id_token (з client secret і PKCE) -> перевірка підпису (JWKS), iss, aud, exp
 //        -> користувач Supabase з app_metadata {tg_id, tg_username, phone} -> одноразовий токен входу для сайту.
+// Міні-додаток Telegram надсилає замість коду {init_data}: перевіряємо підпис Ed25519 відкритим ключем Telegram
+//        (bot id = TG_CLIENT_ID, токен бота не потрібен), далі той самий користувач і той самий токен входу.
 
 const env = (k: string, d = "") => Deno.env.get(k) ?? d;
 const CLIENT_ID = env("TG_CLIENT_ID");
@@ -58,6 +60,24 @@ async function verifyIdToken(tok: string): Promise<Record<string, unknown>> {
   return c;
 }
 
+/* ---------- перевірка initData міні-додатку (core.telegram.org/bots/webapps, «Validating data for Third-Party Use») ---------- */
+const TG_PUBKEY = env("TG_WEBAPP_PUBKEY", "e7bf03a2fa4602af4580703d88dda5bb59f32ed8b02a56c187fe7d34caed242d"); // production
+const INIT_MAX_AGE = Number(env("TG_INIT_MAX_AGE", "86400")); // секунд
+const hexBytes = (h: string) => Uint8Array.from(h.match(/../g) || [], (b) => parseInt(b, 16));
+async function verifyInitData(raw: string): Promise<Record<string, unknown>> {
+  const p = new URLSearchParams(raw), sig = p.get("signature");
+  if (!sig) throw new Error("no signature");
+  const check = `${CLIENT_ID}:WebAppData\n` + [...p.entries()].filter(([k]) => k !== "hash" && k !== "signature")
+    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([k, v]) => `${k}=${v}`).join("\n");
+  const key = await crypto.subtle.importKey("raw", hexBytes(TG_PUBKEY), { name: "Ed25519" }, false, ["verify"]);
+  if (!(await crypto.subtle.verify({ name: "Ed25519" }, key, b64uBytes(sig), new TextEncoder().encode(check)))) throw new Error("bad signature");
+  const age = Math.floor(Date.now() / 1000) - Number(p.get("auth_date") || 0);
+  if (!(age < INIT_MAX_AGE && age > -300)) throw new Error("init_data expired");
+  const u = JSON.parse(p.get("user") || "null");
+  if (!u || !u.id) throw new Error("no user");
+  return u;
+}
+
 /* ---------- адмін-API Supabase Auth ---------- */
 async function gotrue(path: string, method: string, body?: unknown) {
   const h: Record<string, string> = { apikey: SB_KEY, "Content-Type": "application/json" };
@@ -67,33 +87,48 @@ async function gotrue(path: string, method: string, body?: unknown) {
   return { ok: r.ok, status: r.status, d };
 }
 
+/* ---------- вхід через сторінку Telegram (OpenID Connect) ---------- */
+async function viaOidc(code: string, verifier: string, redirect_uri: string): Promise<Record<string, string | null>> {
+  // 1. код -> id_token
+  const tr = await fetch(TOKEN_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded", Authorization: "Basic " + btoa(`${CLIENT_ID}:${CLIENT_SECRET}`) },
+    body: new URLSearchParams({ grant_type: "authorization_code", code, redirect_uri, client_id: CLIENT_ID, code_verifier: verifier }),
+  });
+  const tok = await tr.json().catch(() => ({}));
+  if (!tr.ok || !tok.id_token) { console.warn("token", tr.status, tok.error); return { tg_id: null }; }
+  // 2. перевірка токена
+  const c = await verifyIdToken(tok.id_token);
+  const tgId = String(c.id ?? c.sub ?? "").replace(/[^a-zA-Z0-9]/g, "").slice(0, 40);
+  const username = typeof c.preferred_username === "string" ? c.preferred_username.replace(/^@/, "").toLowerCase() : "";
+  const phone = typeof c.phone_number === "string" && c.phone_number_verified !== false ? c.phone_number.replace(/\D/g, "") : "";
+  return { tg_id: tgId || null, tg_username: username || null, phone: phone || null, tg_name: typeof c.name === "string" ? c.name.slice(0, 120) : null };
+}
+
 Deno.serve(async (req) => {
   const origin = req.headers.get("origin");
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors(origin) });
   if (req.method !== "POST") return json({ error: "method" }, 405, origin);
   if (!CLIENT_ID || !CLIENT_SECRET || !SITE_URL || !SB_URL || !SB_KEY) return json({ error: "not_configured" }, 500, origin);
   try {
-    const { code, verifier, redirect_uri } = await req.json().catch(() => ({}));
-    if (typeof code !== "string" || typeof verifier !== "string" || typeof redirect_uri !== "string") return json({ error: "bad_request" }, 400, origin);
-    if (!redirect_uri.startsWith(SITE_URL + "/")) return json({ error: "bad_redirect" }, 400, origin);
-
-    // 1. код -> id_token
-    const tr = await fetch(TOKEN_URL, {
-      method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded", Authorization: "Basic " + btoa(`${CLIENT_ID}:${CLIENT_SECRET}`) },
-      body: new URLSearchParams({ grant_type: "authorization_code", code, redirect_uri, client_id: CLIENT_ID, code_verifier: verifier }),
-    });
-    const tok = await tr.json().catch(() => ({}));
-    if (!tr.ok || !tok.id_token) { console.warn("token", tr.status, tok.error); return json({ error: "telegram_rejected" }, 401, origin); }
-
-    // 2. перевірка токена
-    const c = await verifyIdToken(tok.id_token);
-    const rawId = String(c.id ?? c.sub ?? "");
-    const tgId = rawId.replace(/[^a-zA-Z0-9]/g, "").slice(0, 40);
-    if (!tgId) return json({ error: "no_user" }, 401, origin);
-    const username = typeof c.preferred_username === "string" ? c.preferred_username.replace(/^@/, "").toLowerCase() : "";
-    const phone = typeof c.phone_number === "string" && c.phone_number_verified !== false ? c.phone_number.replace(/\D/g, "") : "";
-    const meta = { tg_id: tgId, tg_username: username || null, phone: phone || null, tg_name: typeof c.name === "string" ? c.name.slice(0, 120) : null };
+    const body = await req.json().catch(() => ({}));
+    let meta: Record<string, string | null>;
+    if (typeof body.init_data === "string") {
+      // міні-додаток: у initData немає телефону, тому phone не чіпаємо (не затираємо збережений раніше)
+      let u: Record<string, unknown>;
+      try { u = await verifyInitData(body.init_data); } catch (e) { console.warn("init_data", e instanceof Error ? e.message : e); return json({ error: "telegram_rejected" }, 401, origin); }
+      const tgId = String(u.id).replace(/[^a-zA-Z0-9]/g, "").slice(0, 40);
+      const username = typeof u.username === "string" ? u.username.replace(/^@/, "").toLowerCase() : "";
+      const name = [u.first_name, u.last_name].filter((x) => typeof x === "string" && x).join(" ").slice(0, 120);
+      meta = { tg_id: tgId, tg_username: username || null, tg_name: name || null };
+    } else {
+      const { code, verifier, redirect_uri } = body;
+      if (typeof code !== "string" || typeof verifier !== "string" || typeof redirect_uri !== "string") return json({ error: "bad_request" }, 400, origin);
+      if (!redirect_uri.startsWith(SITE_URL + "/")) return json({ error: "bad_redirect" }, 400, origin);
+      meta = await viaOidc(code, verifier, redirect_uri);
+      if (!meta.tg_id) return json({ error: "telegram_rejected" }, 401, origin);
+    }
+    const tgId = meta.tg_id as string, username = meta.tg_username || "", phone = meta.phone || "";
 
     // 3. користувач Supabase + одноразовий токен входу
     const email = `tg-${tgId}@${EMAIL_DOMAIN}`;

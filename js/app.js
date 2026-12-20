@@ -55,6 +55,19 @@ async function tgFinish(){
   } catch (e) { console.warn(e); toast('Не вдалося увійти через Telegram. Спробуйте ще раз або увійдіть поштою', true); }
   return true;
 }
+/* вхід у міні-додатку Telegram: дані від самого Telegram (initData) -> та сама функція telegram-login */
+async function tmaLogin(){
+  if (!sb || !window.IN_TMA) return false;
+  const tg = await window.tmaReady; if (!tg || !tg.initData) return false;
+  try {
+    const r = await fetch(C.url.replace(/\/$/,'') + '/functions/v1/telegram-login', {method:'POST',
+      headers:{'Content-Type':'application/json', apikey:C.key}, body:JSON.stringify({init_data: tg.initData})});
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok || !d.token_hash) throw new Error(d.error || 'tma');
+    const {error} = await sb.auth.verifyOtp({token_hash:d.token_hash, type:'magiclink'}); if (error) throw error;
+    return true;
+  } catch (e) { console.warn(e); toast('Не вдалося увійти через Telegram. Спробуйте ще раз або увійдіть поштою', true); return false; }
+}
 /* як показати користувача: @username для Telegram, інакше пошта */
 function whoText(u){ if (!u) return ''; const m = u.app_metadata || {}; if (m.tg_id) return m.tg_username ? '@' + m.tg_username : (m.tg_name || 'Telegram'); return u.email || ''; }
 const tgBtn = () => tgOn ? `<button class="btn tg" type="button" id="tgBtn"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M21.9 4.3 18.7 19.4c-.2 1.1-.9 1.3-1.8.8l-4.9-3.6-2.4 2.3c-.3.3-.5.5-1 .5l.3-5 9.1-8.2c.4-.4-.1-.6-.6-.2L6.2 13 1.4 11.5c-1-.3-1-1 .2-1.5L20.5 2.8c.9-.3 1.6.2 1.4 1.5z"/></svg>Увійти через Telegram</button><div class="or"><span>або поштою</span></div>` : '';
@@ -85,7 +98,7 @@ function authPanel(root, opts){
         : mode==='forgot' ? '<button class="lnk" type="button" data-m="in">Повернутися до входу</button>' : ''}</div>
     </div>`;
     root.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { mode = b.dataset.m; draw(); });
-    const tb = root.querySelector('#tgBtn'); if (tb) tb.onclick = () => { tb.disabled = true; tgStart().catch(() => { tb.disabled = false; toast('Не вдалося відкрити Telegram', true); }); };
+    const tb = root.querySelector('#tgBtn'); if (tb) tb.onclick = () => { tb.disabled = true; if (window.IN_TMA) { tmaLogin().finally(() => { tb.disabled = false; }); return; } tgStart().catch(() => { tb.disabled = false; toast('Не вдалося відкрити Telegram', true); }); };
     const f = root.querySelector('form');
     f.onsubmit = async ev => {
       ev.preventDefault();
@@ -127,5 +140,5 @@ function notConfigured(root){
     <li>Вписати Project URL і publishable key у <code>js/config.js</code></li></ol></div>`;
 }
 
-window.APP = { $, esc, toast, errText, sb, configured, authPanel, notConfigured, promoOn, money, tgOn, tgFinish, whoText };
+window.APP = { $, esc, toast, errText, sb, configured, authPanel, notConfigured, promoOn, money, tgOn, tgFinish, tmaLogin, whoText };
 })();
