@@ -37,11 +37,13 @@ let user = null, tab = 'products', products = [], editing = null;
 if (!configured || !sb) notConfigured(app);
 else {
   sb.auth.onAuthStateChange((ev, s) => { const u = s && s.user; if ((u && u.id) !== (user && user.id)) { user = u || null; route(); } });
-  sb.auth.getSession().then(({data}) => { user = data.session && data.session.user || null; route(); });
+  sb.auth.getSession().then(({data}) => { const u = data.session && data.session.user || null; if (routedFor !== (u && u.id || '')) { user = u; route(); } });
 }
 $('out').onclick = () => sb.auth.signOut();
 
+let routedFor = null; /* щоб не малювати двічі (getSession + INITIAL_SESSION) */
 async function route(){
+  routedFor = user && user.id || '';
   $('who').textContent = whoText(user); $('out').hidden = !user;
   if (!user) { app.innerHTML = '<div class="auth" id="authBox"></div>'; authPanel($('authBox'), {kicker:'Адмінка', lead:'Вхід для Наталі.', noSignup:true, noTelegram:true}); return; }
   const {data: isAdm} = await sb.rpc('is_admin');
@@ -264,13 +266,13 @@ async function drawGrants(prefill){
   const pane = $('pane');
   if (!products.length) await loadProducts();
   pane.innerHTML = `<div class="card"><h2>Відкрити доступ</h2>
-      <p class="muted" style="margin-top:0">Вкажіть @username клієнта в Telegram, його телефон або пошту. Якщо клієнт ще не заходив у кабінет, книга зʼявиться одразу після першого входу через Telegram (за @username чи телефоном) або реєстрації на цю пошту.</p>
-      <div class="row2"><div class="f"><label for="gEm">Клієнт: @username, телефон або пошта (можна кілька, кожен з нового рядка)</label><textarea id="gEm" style="min-height:52px" placeholder="@client_name">${esc(prefill || '')}</textarea><div class="hint">Приклади: @olena_k · +380 67 123 45 67 · olena@gmail.com</div></div>
+      <p class="muted" style="margin-top:0">Вкажіть пошту клієнта (ту, з якою він входить у кабінет: пароль або Google). Якщо клієнта ще немає, створіть йому кабінет у вкладці «Клієнти» або книга зʼявиться одразу після його реєстрації на цю пошту. Також можна вказати @username у Telegram чи телефон.</p>
+      <div class="row2"><div class="f"><label for="gEm">Пошта клієнта (можна кілька, кожна з нового рядка)</label><textarea id="gEm" style="min-height:52px" placeholder="olena@gmail.com">${esc(prefill || '')}</textarea><div class="hint">Приклад: olena@gmail.com · також працює @username або +380…</div></div>
       <div><div class="f"><label for="gPr">Продукт</label><select id="gPr">${products.map(p => `<option value="${esc(p.id)}">${esc(p.title)}</option>`).join('')}</select></div>
       <div class="f"><label for="gNote">Нотатка (необовʼязково)</label><input id="gNote" placeholder="оплата 21.12, Monobank"></div></div></div>
       <button class="btn" id="gAdd">Відкрити доступ</button></div>
     <div class="card"><div class="bar"><h2 style="margin:0;flex:1">Видані доступи</h2>
-      <div class="f"><label for="gQ">Пошук</label><input id="gQ" type="search" placeholder="@username, телефон, пошта"></div>
+      <div class="f"><label for="gQ">Пошук</label><input id="gQ" type="search" placeholder="пошта, @username, телефон"></div>
       <div class="f"><label for="gF">Продукт</label><select id="gF"><option value="">Усі</option>${products.map(p => `<option value="${esc(p.id)}">${esc(p.title)}</option>`).join('')}</select></div></div>
       <div class="scroll" id="gList"><p class="muted">Завантажую…</p></div></div>`;
   $('gAdd').onclick = addGrant;
@@ -309,7 +311,7 @@ function parseWho(s){
 }
 async function addGrant(){
   const lines = $('gEm').value.split(/[\n,;]+/).map(s => s.trim()).filter(Boolean);
-  if (!lines.length) return toast('Вкажіть клієнта: @username, телефон або пошту', true);
+  if (!lines.length) return toast('Вкажіть пошту клієнта', true);
   const parsed = lines.map(l => [l, parseWho(l)]), bad = parsed.filter(p => !p[1]).map(p => p[0]);
   if (bad.length) return toast('Не розпізнано: ' + bad.join(', '), true);
   const pid = $('gPr').value, note = $('gNote').value.trim(), btn = $('gAdd');
@@ -328,19 +330,98 @@ async function addGrant(){
 }
 
 /* ===================== КЛІЄНТИ ===================== */
+const SITE_CAB = location.origin + location.pathname.replace(/admin\.html$/, '') + 'kabinet.html';
+async function adminFn(body){
+  const {data, error} = await sb.functions.invoke('admin-users', {body});
+  if (error) {
+    let code = ''; try { code = (await error.context.json()).error; } catch {}
+    const msg = {exists:'Такий клієнт уже є. Знайдіть його в списку нижче і задайте новий пароль.', bad_email:'Перевірте пошту', weak_password:'Пароль має бути від 8 символів',
+      forbidden:'Немає прав адміністратора', is_admin:'Адміністратора видалити не можна', self:'Себе видалити не можна', not_configured:'Функцію керування клієнтами ще не налаштовано'}[code];
+    throw new Error(msg || 'Не вдалося. Спробуйте ще раз');
+  }
+  return data;
+}
+const genPass = () => { const abc = 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'; return Array.from(crypto.getRandomValues(new Uint8Array(10)), x => abc[x % abc.length]).join(''); };
+const loginText = (email, pass) => `Вітаю! Ваш кабінет на сайті Наталі Журавель готовий.\nВхід: ${SITE_CAB}\nПошта: ${email}\nПароль: ${pass}\nПісля входу ви зможете читати книги онлайн і завантажувати PDF.`;
+function showCreds(email, pass){
+  const box = $('cDone'); if (!box) return;
+  const txt = loginText(email, pass);
+  box.hidden = false;
+  box.innerHTML = `<h3 style="margin:0 0 8px">Готово. Надішліть клієнту:</h3><textarea id="cTxt" readonly style="min-height:150px">${esc(txt)}</textarea>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px"><button class="btn sm" id="cCopy">Скопіювати текст</button><span class="muted" style="align-self:center">Пароль показується лише зараз.</span></div>`;
+  $('cCopy').onclick = async () => { try { await navigator.clipboard.writeText(txt); } catch { $('cTxt').select(); document.execCommand('copy'); } toast('Скопійовано'); };
+}
 async function drawClients(){
   const pane = $('pane');
-  pane.innerHTML = '<div class="card"><h2>Зареєстровані клієнти</h2><div class="scroll" id="cList"><p class="muted">Завантажую…</p></div></div>';
   if (!products.length) await loadProducts();
-  const {data, error} = await sb.rpc('admin_list_users');
-  const box = $('cList');
-  if (error) { box.innerHTML = `<p class="err">${esc(errText(error))}</p>`; return; }
+  pane.innerHTML = `<div class="card"><h2>Додати клієнта</h2>
+      <p class="muted" style="margin-top:0">Створіть клієнту кабінет одразу з паролем і відкрийте куплені книги. Підтверджувати пошту клієнту не треба, ви отримаєте готовий текст для відправки.</p>
+      <div class="row2"><div class="f"><label for="cEm">Пошта клієнта</label><input id="cEm" type="email" autocomplete="off" placeholder="olena@gmail.com"></div>
+        <div class="f"><label for="cPw">Пароль</label><div style="display:flex;gap:8px"><input id="cPw" autocomplete="off" value="${genPass()}"><button class="btn sm line" type="button" id="cGen" title="Новий пароль">↻</button></div><div class="hint">Від 8 символів. Можна лишити згенерований.</div></div></div>
+      <div class="f"><label>Книги, які купив клієнт</label><div class="checks">${products.map(p => `<label class="chk"><input type="checkbox" value="${esc(p.id)}"> ${esc(p.title)}</label>`).join('')}</div></div>
+      <div class="f"><label for="cNote">Нотатка (необовʼязково)</label><input id="cNote" placeholder="оплата 21.12, Monobank"></div>
+      <button class="btn" id="cAdd">Створити кабінет</button>
+      <div class="done" id="cDone" hidden></div></div>
+    <div class="card"><div class="bar"><h2 style="margin:0;flex:1">Клієнти</h2><div class="f"><label for="cQ">Пошук</label><input id="cQ" type="search" placeholder="пошта"></div></div>
+      <div class="scroll" id="cList"><p class="muted">Завантажую…</p></div></div>`;
+  $('cGen').onclick = () => { $('cPw').value = genPass(); };
+  $('cAdd').onclick = addClient;
+  $('cQ').oninput = () => listClients(false);
+  listClients(true);
+}
+async function addClient(){
+  const email = $('cEm').value.trim().toLowerCase(), password = $('cPw').value.trim(), note = $('cNote').value.trim();
+  const pids = [...document.querySelectorAll('.checks input:checked')].map(i => i.value);
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return toast('Вкажіть пошту клієнта', true);
+  if (password.length < 8) return toast('Пароль має бути від 8 символів', true);
+  const btn = $('cAdd'); btn.disabled = true;
+  try {
+    await adminFn({action:'create', email, password});
+    if (pids.length) {
+      const {error} = await sb.from('grants').upsert(pids.map(product_id => ({email, product_id, note})), {onConflict:'email,product_id'});
+      if (error) throw new Error('Кабінет створено, але книги не відкрито: ' + errText(error));
+    }
+    toast('Кабінет створено'); showCreds(email, password);
+    $('cEm').value = ''; $('cNote').value = ''; $('cPw').value = genPass(); document.querySelectorAll('.checks input').forEach(i => i.checked = false);
+    listGrants.fresh = false; listClients(true);
+  } catch (e) { toast(e.message, true); }
+  btn.disabled = false;
+}
+let clientsCache = [];
+async function listClients(reload){
+  const box = $('cList'); if (!box) return;
+  if (reload || !clientsCache.length) {
+    const {data, error} = await sb.rpc('admin_list_users');
+    if (error) { box.innerHTML = `<p class="err">${esc(errText(error))}</p>`; return; }
+    clientsCache = data || [];
+  }
+  const q = ($('cQ').value || '').trim().toLowerCase();
+  const rows = clientsCache.filter(u => !q || (u.email || '').includes(q) || (u.tg_username || '').includes(q.replace(/^@/, '')));
   const title = id => (products.find(p => p.id === id) || {}).title || id, d = s => s ? new Date(s).toLocaleDateString('uk-UA') : '—';
-  box.innerHTML = data.length ? `<table class="tbl"><thead><tr><th>Клієнт</th><th>Реєстрація</th><th>Останній вхід</th><th>Книги</th><th></th></tr></thead><tbody>${data.map(u => `<tr>
-    <td>${u.email ? esc(u.email) : `<span class="pill">Telegram</span> ${esc(u.tg_username ? '@' + u.tg_username : '')} ${esc(u.tg_name || '')}${u.phone ? `<div class="muted" style="font-size:12px">+${esc(u.phone)}</div>` : ''}`}${u.email && !u.confirmed ? ' <span class="pill off">пошта не підтверджена</span>' : ''}</td><td>${d(u.created_at)}</td><td>${d(u.last_sign_in_at)}</td>
+  const who = u => u.email || (u.tg_username ? '@' + u.tg_username : (u.phone ? '+' + u.phone : ''));
+  box.innerHTML = rows.length ? `<table class="tbl"><thead><tr><th>Клієнт</th><th>Створено</th><th>Останній вхід</th><th>Книги</th><th></th></tr></thead><tbody>${rows.map(u => `<tr>
+    <td>${u.email ? esc(u.email) : `<span class="pill">Telegram</span> ${esc(u.tg_username ? '@' + u.tg_username : '')} ${esc(u.tg_name || '')}`}${u.is_admin ? ' <span class="pill ok">адмін</span>' : ''}${u.email && !u.confirmed ? ' <span class="pill off">пошта не підтверджена</span>' : ''}</td>
+    <td>${d(u.created_at)}</td><td>${d(u.last_sign_in_at)}</td>
     <td>${(u.products || []).map(id => `<span class="pill">${esc(title(id))}</span>`).join('') || '<span class="muted">немає</span>'}</td>
-    <td class="r"><button class="btn sm line" data-g="${esc(u.email || (u.tg_username ? '@' + u.tg_username : (u.phone ? '+' + u.phone : '')))}">Відкрити доступ</button></td></tr>`).join('')}</tbody></table>` : '<p class="muted">Ще ніхто не зареєструвався</p>';
+    <td class="r acts">
+      <button class="btn sm line" data-g="${esc(who(u))}">Відкрити книгу</button>
+      ${u.email ? `<button class="btn sm line" data-pw="${u.id}" data-em="${esc(u.email)}">Новий пароль</button>` : ''}
+      ${u.email && !u.confirmed ? `<button class="btn sm line" data-cf="${u.id}">Підтвердити пошту</button>` : ''}
+      ${u.is_admin ? '' : `<button class="btn sm danger" data-del="${u.id}">Видалити</button>`}
+    </td></tr>`).join('')}</tbody></table>` : `<p class="muted">${q ? 'Нічого не знайдено' : 'Ще немає клієнтів'}</p>`;
   box.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { tab = 'grants'; $('tabs').querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.t === tab)); drawGrants(b.dataset.g); });
+  box.querySelectorAll('[data-pw]').forEach(b => confirmBtn(b, 'Задати новий?', async () => {
+    try { const pass = genPass(); await adminFn({action:'set_password', user_id:b.dataset.pw, password:pass}); showCreds(b.dataset.em, pass); window.scrollTo({top:0, behavior:'smooth'}); toast('Новий пароль задано'); }
+    catch (e) { toast(e.message, true); }
+  }));
+  box.querySelectorAll('[data-cf]').forEach(b => b.onclick = async () => {
+    b.disabled = true;
+    try { await adminFn({action:'confirm', user_id:b.dataset.cf}); toast('Пошту підтверджено'); listClients(true); } catch (e) { toast(e.message, true); b.disabled = false; }
+  });
+  box.querySelectorAll('[data-del]').forEach(b => confirmBtn(b, 'Точно видалити?', async () => {
+    try { await adminFn({action:'delete', user_id:b.dataset.del}); toast('Акаунт видалено. Видані доступи лишились у «Доступах»'); listClients(true); }
+    catch (e) { toast(e.message, true); }
+  }));
 }
 
 /* ===================== ТЕКСТИ САЙТУ ===================== */

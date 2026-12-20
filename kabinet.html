@@ -91,12 +91,17 @@ async function showLibrary(){
     <div class="phead"><div><div class="k">Особистий кабінет</div><h1>Мої книги</h1>
     <p>Усе, що ви придбали, завжди тут: читайте онлайн з будь-якого пристрою або завантажуйте PDF.</p></div></div>
     <div id="lib"><p class="muted">Завантажую ваші книги…</p></div></div></section>`;
-  const {data, error} = await sb.from('grants')
-    .select('product_id, created_at, products(id,title,subtitle,cover_url,file_path,pages_total)')
-    .order('created_at', {ascending:false});
+  /* адмін бачить у кабінеті всі книги (щоб перевірити, як їх бачать клієнти); клієнт лише свої */
+  const {data: isAdm} = await sb.rpc('is_admin');
+  const cols = 'id,title,subtitle,cover_url,file_path,pages_total';
+  const {data, error} = isAdm
+    ? await sb.from('products').select(cols).order('sort').order('created_at')
+    : await sb.from('grants').select(`product_id, created_at, products(${cols})`).order('created_at', {ascending:false});
   const lib = $('lib');
   if (error) { lib.innerHTML = `<div class="empty"><h2>Не вдалося завантажити</h2><p>${esc(errText(error))}</p><button class="btn line" onclick="location.reload()">Спробувати ще раз</button></div>`; return; }
-  items = (data || []).filter(g => g.products).map(g => g.products);
+  const seen = new Set();
+  items = (isAdm ? (data || []) : (data || []).map(g => g.products)).filter(p => p && !seen.has(p.id) && seen.add(p.id));
+  if (isAdm) lib.insertAdjacentHTML('beforebegin', `<p class="hint" style="margin:0 0 var(--s-4)">Ви адміністратор, тому тут усі книги. Клієнт бачить лише ті, до яких ви відкрили доступ.${items.some(p => !p.file_path) ? ' Книги без PDF клієнт не зможе читати: завантажте файл в адмінці (Продукти → Змінити → PDF).' : ''}</p>`);
   if (!items.length) {
     lib.innerHTML = `<div class="empty"><h2>Поки що тут порожньо</h2>
       <p>Після покупки Наталі відкриє вам доступ, і книга зʼявиться тут.<br>${(user.app_metadata || {}).tg_id ? `Купували з іншого акаунта? Напишіть Наталі, вона відкриє доступ на <b>${esc(whoText(user))}</b>.` : `Купували на іншу пошту? Напишіть Наталі, вона перенесе доступ на <b>${esc(user.email)}</b>.`}</p>
