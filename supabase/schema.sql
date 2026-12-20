@@ -47,17 +47,25 @@ create table if not exists public.products (
 );
 alter table public.products enable row level security;
 
--- ---------- доступи: який email має який продукт ----------
+-- ---------- доступи: хто (пошта, @username у Telegram або телефон) має який продукт ----------
 create table if not exists public.grants (
   id          bigserial primary key,
-  email       text not null check (email = lower(trim(email)) and email like '%@%'),
+  email       text check (email = lower(trim(email)) and email like '%@%'),
+  tg_username text check (tg_username ~ '^[a-z0-9_]{4,32}$'),     -- без @, малими літерами
+  phone       text check (phone ~ '^[0-9]{9,15}$'),                -- лише цифри: 380671234567
+  tg_id       text,                                                -- заповнюється при першому вході через Telegram, тож зміна @username не забирає доступ
   product_id  text not null references public.products(id) on delete cascade on update cascade,
   note        text default '',
   created_at  timestamptz not null default now(),
-  unique (email, product_id)
+  check (num_nonnulls(email, tg_username, phone) = 1),
+  unique (email, product_id),
+  unique (tg_username, product_id),
+  unique (phone, product_id)
 );
 alter table public.grants enable row level security;
 create index if not exists grants_email_idx on public.grants(email);
+alter table public.grants add column if not exists tg_id text;
+create index if not exists grants_tg_id_idx on public.grants(tg_id);
 
 -- email поточного користувача (лише підтверджений, якщо підтвердження увімкнене)
 create or replace function public.my_email() returns text
@@ -66,9 +74,24 @@ language sql stable security definer set search_path = public, auth as $$
    where u.id = auth.uid() and u.email_confirmed_at is not null
 $$;
 
+-- дані входу через Telegram (записує лише серверна функція telegram-login, у app_metadata)
+create or replace function public.my_tg() returns text
+language sql stable security definer set search_path = public, auth as $$
+  select nullif(lower(u.raw_app_meta_data->>'tg_username'), '') from auth.users u where u.id = auth.uid()
+$$;
+create or replace function public.my_tg_id() returns text
+language sql stable security definer set search_path = public, auth as $$
+  select nullif(u.raw_app_meta_data->>'tg_id', '') from auth.users u where u.id = auth.uid()
+$$;
+create or replace function public.my_phone() returns text
+language sql stable security definer set search_path = public, auth as $$
+  select nullif(regexp_replace(coalesce(u.raw_app_meta_data->>'phone', ''), '[^0-9]', '', 'g'), '') from auth.users u where u.id = auth.uid()
+$$;
+
 create or replace function public.owns_product(pid text) returns boolean
 language sql stable security definer set search_path = public as $$
-  select exists (select 1 from public.grants g where g.product_id = pid and g.email = public.my_email())
+  select exists (select 1 from public.grants g where g.product_id = pid
+    and (g.email = public.my_email() or g.tg_username = public.my_tg() or g.phone = public.my_phone() or g.tg_id = public.my_tg_id()))
 $$;
 
 -- ---------- вміст сайту (послуги, тексти, посилання) ----------
@@ -89,7 +112,7 @@ create policy "products: admin write" on public.products for all
 
 drop policy if exists "grants: read own" on public.grants;
 create policy "grants: read own" on public.grants for select
-  using (email = public.my_email() or public.is_admin());
+  using (email = public.my_email() or tg_username = public.my_tg() or phone = public.my_phone() or tg_id = public.my_tg_id() or public.is_admin());
 drop policy if exists "grants: admin write" on public.grants;
 create policy "grants: admin write" on public.grants for all
   using (public.is_admin()) with check (public.is_admin());
@@ -108,20 +131,31 @@ drop trigger if exists content_touch on public.site_content;
 create trigger content_touch before update on public.site_content for each row execute function public.touch_updated_at();
 
 -- список зареєстрованих клієнтів для адмінки
+drop function if exists public.admin_list_users();
 create or replace function public.admin_list_users()
-returns table (email text, created_at timestamptz, last_sign_in_at timestamptz, confirmed boolean, products text[])
+returns table (email text, tg_username text, phone text, tg_name text, created_at timestamptz, last_sign_in_at timestamptz, confirmed boolean, products text[])
 language plpgsql stable security definer set search_path = public, auth as $$
 begin
   if not public.is_admin() then raise exception 'not allowed'; end if;
   return query
-    select lower(u.email)::text, u.created_at, u.last_sign_in_at, (u.email_confirmed_at is not null),
-           coalesce(array(select g.product_id from public.grants g where g.email = lower(u.email) order by g.product_id), '{}')
+    select case when u.raw_app_meta_data ? 'tg_id' then null else lower(u.email)::text end,
+           nullif(lower(u.raw_app_meta_data->>'tg_username'), ''), nullif(u.raw_app_meta_data->>'phone', ''), nullif(u.raw_app_meta_data->>'tg_name', ''),
+           u.created_at, u.last_sign_in_at, (u.email_confirmed_at is not null),
+           coalesce(array(select distinct g.product_id from public.grants g where
+             g.email = lower(u.email)
+             or (g.tg_username is not null and g.tg_username = lower(u.raw_app_meta_data->>'tg_username'))
+             or (g.phone is not null and g.phone = u.raw_app_meta_data->>'phone')
+             or (g.tg_id is not null and g.tg_id = u.raw_app_meta_data->>'tg_id')
+             order by g.product_id), '{}')
       from auth.users u order by u.created_at desc;
 end $$;
 
 revoke all on function public.admin_list_users() from public, anon;
 grant execute on function public.admin_list_users() to authenticated;
 grant execute on function public.is_admin() to anon, authenticated;
+revoke all on function public.my_tg() from anon;
+revoke all on function public.my_phone() from anon;
+revoke all on function public.my_tg_id() from anon;
 
 -- ---------- сховище файлів ----------
 -- media: публічне (обкладинки, сторінки уривків); products: приватне (повні PDF)

@@ -28,7 +28,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js"></script>
 <script src="js/app.js"></script>
 <script type="module">
-const {$, esc, toast, errText, sb, configured, authPanel, notConfigured, promoOn, money} = window.APP;
+const {$, esc, toast, errText, sb, configured, authPanel, notConfigured, promoOn, money, whoText} = window.APP;
 const app = $('app');
 const PDFJS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/';
 const ICONS = {cards:'Карти таро', rune:'Руна', tree:'Дерево роду', moon:'Місяць', candle:'Свічка', eye:'Око', sun:'Сонце', wheel:'Колесо року', book:'Книга'};
@@ -42,8 +42,8 @@ else {
 $('out').onclick = () => sb.auth.signOut();
 
 async function route(){
-  $('who').textContent = user ? user.email : ''; $('out').hidden = !user;
-  if (!user) { app.innerHTML = '<div class="auth" id="authBox"></div>'; authPanel($('authBox'), {kicker:'Адмінка', lead:'Вхід для Наталі.', noSignup:true}); return; }
+  $('who').textContent = whoText(user); $('out').hidden = !user;
+  if (!user) { app.innerHTML = '<div class="auth" id="authBox"></div>'; authPanel($('authBox'), {kicker:'Адмінка', lead:'Вхід для Наталі.', noSignup:true, noTelegram:true}); return; }
   const {data: isAdm} = await sb.rpc('is_admin');
   if (!isAdm) { app.innerHTML = `<div class="auth"><div class="panel"><div class="k">Адмінка</div><h1>Немає доступу</h1><p>Пошта <b>${esc(user.email)}</b> не має прав адміністратора.</p><a class="btn line" href="kabinet.html">До мого кабінету</a></div></div>`; return; }
   shell();
@@ -264,13 +264,13 @@ async function drawGrants(prefill){
   const pane = $('pane');
   if (!products.length) await loadProducts();
   pane.innerHTML = `<div class="card"><h2>Відкрити доступ</h2>
-      <p class="muted" style="margin-top:0">Вкажіть пошту, яку клієнт назвав при покупці. Якщо клієнт ще не зареєстрований, книга зʼявиться в кабінеті одразу після реєстрації на цю пошту.</p>
-      <div class="row2"><div class="f"><label for="gEm">Пошта клієнта (можна кілька, кожна з нового рядка)</label><textarea id="gEm" style="min-height:52px" placeholder="client@gmail.com">${esc(prefill || '')}</textarea></div>
+      <p class="muted" style="margin-top:0">Вкажіть @username клієнта в Telegram, його телефон або пошту. Якщо клієнт ще не заходив у кабінет, книга зʼявиться одразу після першого входу через Telegram (за @username чи телефоном) або реєстрації на цю пошту.</p>
+      <div class="row2"><div class="f"><label for="gEm">Клієнт: @username, телефон або пошта (можна кілька, кожен з нового рядка)</label><textarea id="gEm" style="min-height:52px" placeholder="@client_name">${esc(prefill || '')}</textarea><div class="hint">Приклади: @olena_k · +380 67 123 45 67 · olena@gmail.com</div></div>
       <div><div class="f"><label for="gPr">Продукт</label><select id="gPr">${products.map(p => `<option value="${esc(p.id)}">${esc(p.title)}</option>`).join('')}</select></div>
       <div class="f"><label for="gNote">Нотатка (необовʼязково)</label><input id="gNote" placeholder="оплата 21.12, Monobank"></div></div></div>
       <button class="btn" id="gAdd">Відкрити доступ</button></div>
     <div class="card"><div class="bar"><h2 style="margin:0;flex:1">Видані доступи</h2>
-      <div class="f"><label for="gQ">Пошук за поштою</label><input id="gQ" type="search"></div>
+      <div class="f"><label for="gQ">Пошук</label><input id="gQ" type="search" placeholder="@username, телефон, пошта"></div>
       <div class="f"><label for="gF">Продукт</label><select id="gF"><option value="">Усі</option>${products.map(p => `<option value="${esc(p.id)}">${esc(p.title)}</option>`).join('')}</select></div></div>
       <div class="scroll" id="gList"><p class="muted">Завантажую…</p></div></div>`;
   $('gAdd').onclick = addGrant;
@@ -286,9 +286,10 @@ async function listGrants(){
     grantsCache = data; listGrants.fresh = true;
   }
   const q = ($('gQ').value || '').trim().toLowerCase(), f = $('gF').value, title = id => (products.find(p => p.id === id) || {}).title || id;
-  const rows = grantsCache.filter(g => (!q || g.email.includes(q)) && (!f || g.product_id === f));
-  box.innerHTML = rows.length ? `<table class="tbl"><thead><tr><th>Пошта</th><th>Продукт</th><th>Коли</th><th>Нотатка</th><th></th></tr></thead><tbody>${rows.map(g => `<tr>
-      <td>${esc(g.email)}</td><td>${esc(title(g.product_id))}</td><td>${new Date(g.created_at).toLocaleDateString('uk-UA')}</td><td class="muted">${esc(g.note)}</td>
+  const qd = q.replace(/\D/g, ''), qa = q.replace(/^@/, '');
+  const rows = grantsCache.filter(g => (!q || (g.email || '').includes(qa) || (g.tg_username || '').includes(qa) || (qd.length > 2 && (g.phone || '').includes(qd))) && (!f || g.product_id === f));
+  box.innerHTML = rows.length ? `<table class="tbl"><thead><tr><th>Клієнт</th><th>Продукт</th><th>Коли</th><th>Нотатка</th><th></th></tr></thead><tbody>${rows.map(g => `<tr>
+      <td>${esc(whoGrant(g))}</td><td>${esc(title(g.product_id))}</td><td>${new Date(g.created_at).toLocaleDateString('uk-UA')}</td><td class="muted">${esc(g.note)}</td>
       <td class="r"><button class="btn sm danger" data-rm="${g.id}">Забрати</button></td></tr>`).join('')}</tbody></table>` : '<p class="muted">Нічого не знайдено</p>';
   box.querySelectorAll('[data-rm]').forEach(b => confirmBtn(b, 'Точно?', async () => {
     const {error} = await sb.from('grants').delete().eq('id', b.dataset.rm);
@@ -296,17 +297,33 @@ async function listGrants(){
     toast('Доступ забрано'); listGrants.fresh = false; listGrants();
   }));
 }
+const whoGrant = g => g.email || (g.tg_username ? '@' + g.tg_username : (g.phone ? '+' + g.phone : ''));
+/* рядок -> {email} | {tg_username} | {phone}; null, якщо не розпізнано */
+function parseWho(s){
+  s = s.trim(); if (!s) return null;
+  const tme = s.match(/^(?:https?:\/\/)?t\.me\/([A-Za-z0-9_]{4,32})\/?$/); if (tme) s = '@' + tme[1];
+  if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s)) return {email: s.toLowerCase()};
+  if (/^@?[A-Za-z][A-Za-z0-9_]{3,31}$/.test(s)) return {tg_username: s.replace(/^@/, '').toLowerCase()};
+  const d = s.replace(/[\s()+\-.]/g, ''); if (/^\d{9,15}$/.test(d)) return {phone: d.length === 10 && d[0] === '0' ? '38' + d : d};
+  return null;
+}
 async function addGrant(){
-  const emails = [...new Set($('gEm').value.split(/[\s,;]+/).map(s => s.trim().toLowerCase()).filter(Boolean))];
-  const bad = emails.filter(e => !/^\S+@\S+\.\S+$/.test(e));
-  if (!emails.length) return toast('Вкажіть пошту клієнта', true);
-  if (bad.length) return toast('Перевірте пошту: ' + bad.join(', '), true);
+  const lines = $('gEm').value.split(/[\n,;]+/).map(s => s.trim()).filter(Boolean);
+  if (!lines.length) return toast('Вкажіть клієнта: @username, телефон або пошту', true);
+  const parsed = lines.map(l => [l, parseWho(l)]), bad = parsed.filter(p => !p[1]).map(p => p[0]);
+  if (bad.length) return toast('Не розпізнано: ' + bad.join(', '), true);
   const pid = $('gPr').value, note = $('gNote').value.trim(), btn = $('gAdd');
   btn.disabled = true;
-  const {error} = await sb.from('grants').upsert(emails.map(email => ({email, product_id: pid, note})), {onConflict:'email,product_id'});
+  let error = null;
+  for (const kind of ['email', 'tg_username', 'phone']) {
+    const vals = [...new Set(parsed.map(p => p[1][kind]).filter(Boolean))];
+    if (!vals.length) continue;
+    const r = await sb.from('grants').upsert(vals.map(v => ({[kind]: v, product_id: pid, note})), {onConflict: kind + ',product_id'});
+    if (r.error) { error = r.error; break; }
+  }
   btn.disabled = false;
   if (error) return toast(errText(error), true);
-  toast(emails.length > 1 ? `Доступ відкрито для ${emails.length} клієнтів` : 'Доступ відкрито');
+  toast(lines.length > 1 ? `Доступ відкрито для ${lines.length} клієнтів` : 'Доступ відкрито');
   $('gEm').value = ''; $('gNote').value = ''; listGrants.fresh = false; listGrants();
 }
 
@@ -319,10 +336,10 @@ async function drawClients(){
   const box = $('cList');
   if (error) { box.innerHTML = `<p class="err">${esc(errText(error))}</p>`; return; }
   const title = id => (products.find(p => p.id === id) || {}).title || id, d = s => s ? new Date(s).toLocaleDateString('uk-UA') : '—';
-  box.innerHTML = data.length ? `<table class="tbl"><thead><tr><th>Пошта</th><th>Реєстрація</th><th>Останній вхід</th><th>Книги</th><th></th></tr></thead><tbody>${data.map(u => `<tr>
-    <td>${esc(u.email)}${u.confirmed ? '' : ' <span class="pill off">пошта не підтверджена</span>'}</td><td>${d(u.created_at)}</td><td>${d(u.last_sign_in_at)}</td>
+  box.innerHTML = data.length ? `<table class="tbl"><thead><tr><th>Клієнт</th><th>Реєстрація</th><th>Останній вхід</th><th>Книги</th><th></th></tr></thead><tbody>${data.map(u => `<tr>
+    <td>${u.email ? esc(u.email) : `<span class="pill">Telegram</span> ${esc(u.tg_username ? '@' + u.tg_username : '')} ${esc(u.tg_name || '')}${u.phone ? `<div class="muted" style="font-size:12px">+${esc(u.phone)}</div>` : ''}`}${u.email && !u.confirmed ? ' <span class="pill off">пошта не підтверджена</span>' : ''}</td><td>${d(u.created_at)}</td><td>${d(u.last_sign_in_at)}</td>
     <td>${(u.products || []).map(id => `<span class="pill">${esc(title(id))}</span>`).join('') || '<span class="muted">немає</span>'}</td>
-    <td class="r"><button class="btn sm line" data-g="${esc(u.email)}">Відкрити доступ</button></td></tr>`).join('')}</tbody></table>` : '<p class="muted">Ще ніхто не зареєструвався</p>';
+    <td class="r"><button class="btn sm line" data-g="${esc(u.email || (u.tg_username ? '@' + u.tg_username : (u.phone ? '+' + u.phone : '')))}">Відкрити доступ</button></td></tr>`).join('')}</tbody></table>` : '<p class="muted">Ще ніхто не зареєструвався</p>';
   box.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { tab = 'grants'; $('tabs').querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.t === tab)); drawGrants(b.dataset.g); });
 }
 

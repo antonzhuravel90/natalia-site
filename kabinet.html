@@ -47,26 +47,31 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js"></script>
 <script src="js/app.js"></script>
 <script type="module">
-const {$, esc, toast, errText, sb, configured, authPanel, notConfigured} = window.APP;
+const {$, esc, toast, errText, sb, configured, authPanel, notConfigured, tgFinish, whoText} = window.APP;
 const app = $('app');
 const PDFJS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/';
-let user = null, items = [];
+let user = null, items = [], ready = false;
 
 if (!configured || !sb) notConfigured(app);
 else {
   const recovery = /type=recovery/.test(location.hash);
   sb.auth.onAuthStateChange((ev, session) => {
     if (ev === 'PASSWORD_RECOVERY') { showLogin('reset'); return; }
+    if (!ready) return;
     const u = session && session.user;
     if ((u && u.id) !== (user && user.id)) { user = u || null; route(); }
   });
-  sb.auth.getSession().then(({data}) => { user = data.session && data.session.user || null; if (!recovery) route(); });
+  (async () => {
+    if (/[?&](code|error)=/.test(location.search)) app.innerHTML = '<div class="auth"><p class="muted">Входимо через Telegram…</p></div>';
+    await tgFinish();
+    const {data} = await sb.auth.getSession(); user = data.session && data.session.user || null; ready = true; if (!recovery) route();
+  })();
 }
 
 function route(){ user ? showLibrary() : showLogin(); }
 
 function header(){
-  $('who').textContent = user ? user.email : '';
+  $('who').textContent = whoText(user);
   $('out').hidden = !user;
   $('toAdmin').hidden = true;
   if (user) sb.rpc('is_admin').then(({data}) => { $('toAdmin').hidden = !data; });
@@ -94,7 +99,7 @@ async function showLibrary(){
   items = (data || []).filter(g => g.products).map(g => g.products);
   if (!items.length) {
     lib.innerHTML = `<div class="empty"><h2>Поки що тут порожньо</h2>
-      <p>Після покупки Наталі відкриє вам доступ, і книга зʼявиться тут.<br>Купували на іншу пошту? Напишіть Наталі, вона перенесе доступ на <b>${esc(user.email)}</b>.</p>
+      <p>Після покупки Наталі відкриє вам доступ, і книга зʼявиться тут.<br>${(user.app_metadata || {}).tg_id ? `Купували з іншого акаунта? Напишіть Наталі, вона відкриє доступ на <b>${esc(whoText(user))}</b>.` : `Купували на іншу пошту? Напишіть Наталі, вона перенесе доступ на <b>${esc(user.email)}</b>.`}</p>
       <a class="btn" href="./#zhurnal">До крамниці</a> <a class="btn line" href="https://t.me/NataliaZhyravel" target="_blank" rel="noopener">Написати Наталі</a></div>`;
     return;
   }

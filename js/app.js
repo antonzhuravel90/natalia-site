@@ -21,10 +21,43 @@ function errText(e){
 }
 
 const configured = !!(C.url && C.key);
-const sb = configured && window.supabase ? window.supabase.createClient(C.url, C.key, {auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}}) : null;
+const sb = configured && window.supabase ? window.supabase.createClient(C.url, C.key, {auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,flowType:'implicit'}}) : null;
 
 const promoOn = p => !!(p.old_price && p.price && (!p.promo_until || Date.parse(p.promo_until) > Date.now()));
 const money = n => n == null ? '' : `${n} грн`;
+
+/* ---------- вхід через Telegram (OpenID Connect + серверна функція telegram-login) ---------- */
+const tgOn = !!(sb && C.telegram);
+const b64url = a => btoa(String.fromCharCode(...a)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const tgBack = () => location.origin + location.pathname;
+async function tgStart(){
+  const v = b64url(crypto.getRandomValues(new Uint8Array(48))), st = b64url(crypto.getRandomValues(new Uint8Array(16)));
+  sessionStorage.setItem('nz-tg', JSON.stringify({v, st}));
+  const ch = b64url(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(v))));
+  location.href = (C.tgAuthUrl || 'https://oauth.telegram.org/auth') + '?' + new URLSearchParams({response_type:'code', client_id:String(C.telegram),
+    redirect_uri:tgBack(), scope:'openid profile phone', state:st, code_challenge:ch, code_challenge_method:'S256'});
+}
+/* повертає true, якщо сторінка відкрилась після Telegram (вхід виконано або показано помилку) */
+async function tgFinish(){
+  const q = new URLSearchParams(location.search), code = q.get('code'), state = q.get('state');
+  if (!tgOn || (!code && !q.get('error')) || !state) return false;
+  history.replaceState(null, '', location.pathname + location.hash);
+  const saved = JSON.parse(sessionStorage.getItem('nz-tg') || 'null'); sessionStorage.removeItem('nz-tg');
+  if (q.get('error') || !code) { toast('Вхід через Telegram скасовано', true); return true; }
+  if (!saved || saved.st !== state) { toast('Не вдалося увійти через Telegram. Спробуйте ще раз', true); return true; }
+  try {
+    const r = await fetch(C.url.replace(/\/$/,'') + '/functions/v1/telegram-login', {method:'POST',
+      headers:{'Content-Type':'application/json', apikey:C.key}, body:JSON.stringify({code, verifier:saved.v, redirect_uri:tgBack()})});
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok || !d.token_hash) throw new Error(d.error || 'tg');
+    const {error} = await sb.auth.verifyOtp({token_hash:d.token_hash, type:'magiclink'}); if (error) throw error;
+    toast('Ви увійшли через Telegram');
+  } catch (e) { console.warn(e); toast('Не вдалося увійти через Telegram. Спробуйте ще раз або увійдіть поштою', true); }
+  return true;
+}
+/* як показати користувача: @username для Telegram, інакше пошта */
+function whoText(u){ if (!u) return ''; const m = u.app_metadata || {}; if (m.tg_id) return m.tg_username ? '@' + m.tg_username : (m.tg_name || 'Telegram'); return u.email || ''; }
+const tgBtn = () => tgOn ? `<button class="btn tg" type="button" id="tgBtn"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M21.9 4.3 18.7 19.4c-.2 1.1-.9 1.3-1.8.8l-4.9-3.6-2.4 2.3c-.3.3-.5.5-1 .5l.3-5 9.1-8.2c.4-.4-.1-.6-.6-.2L6.2 13 1.4 11.5c-1-.3-1-1 .2-1.5L20.5 2.8c.9-.3 1.6.2 1.4 1.5z"/></svg>Увійти через Telegram</button><div class="or"><span>або поштою</span></div>` : '';
 
 /* ---------- форма входу / реєстрації / відновлення ---------- */
 function authPanel(root, opts){
@@ -37,10 +70,11 @@ function authPanel(root, opts){
       <div class="k">${esc(opts.kicker || 'Особистий кабінет')}</div>
       <h1>${titles[mode]}</h1>
       <p>${mode==='in' ? esc(opts.lead || 'Тут живуть ваші книги і журнали: читайте онлайн і завантажуйте PDF.')
-        : mode==='up' ? 'Вкажіть ту саму пошту, яку ви назвали Наталі під час покупки. Так ваші книги одразу зʼявляться в кабінеті.'
+        : mode==='up' ? (tgOn ? 'Купували через Telegram? Просто увійдіть через Telegram. Або вкажіть пошту, яку ви назвали Наталі під час покупки.' : 'Вкажіть ту саму пошту, яку ви назвали Наталі під час покупки. Так ваші книги одразу зʼявляться в кабінеті.')
         : mode==='forgot' ? 'Надішлемо на пошту посилання, щоб задати новий пароль.'
         : 'Придумайте новий пароль, щонайменше 8 символів.'}</p>
       ${mode==='in'||mode==='up' ? `<div class="tabs" role="tablist"><button type="button" data-m="in" class="${mode==='in'?'on':''}">Увійти</button>${opts.noSignup?'':`<button type="button" data-m="up" class="${mode==='up'?'on':''}">Зареєструватися</button>`}</div>`:''}
+      ${(mode==='in'||mode==='up') && !opts.noTelegram ? tgBtn() : ''}
       <form novalidate>
         ${mode!=='reset' ? `<div class="f"><label for="aEmail">Пошта</label><input id="aEmail" type="email" autocomplete="email" inputmode="email" required></div>`:''}
         ${mode!=='forgot' ? `<div class="f"><label for="aPass">${mode==='reset'?'Новий пароль':'Пароль'}</label><input id="aPass" type="password" minlength="8" autocomplete="${mode==='in'?'current-password':'new-password'}" required></div>`:''}
@@ -51,6 +85,7 @@ function authPanel(root, opts){
         : mode==='forgot' ? '<button class="lnk" type="button" data-m="in">Повернутися до входу</button>' : ''}</div>
     </div>`;
     root.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { mode = b.dataset.m; draw(); });
+    const tb = root.querySelector('#tgBtn'); if (tb) tb.onclick = () => { tb.disabled = true; tgStart().catch(() => { tb.disabled = false; toast('Не вдалося відкрити Telegram', true); }); };
     const f = root.querySelector('form');
     f.onsubmit = async ev => {
       ev.preventDefault();
@@ -92,5 +127,5 @@ function notConfigured(root){
     <li>Вписати Project URL і publishable key у <code>js/config.js</code></li></ol></div>`;
 }
 
-window.APP = { $, esc, toast, errText, sb, configured, authPanel, notConfigured, promoOn, money };
+window.APP = { $, esc, toast, errText, sb, configured, authPanel, notConfigured, promoOn, money, tgOn, tgFinish, whoText };
 })();
