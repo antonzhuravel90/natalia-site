@@ -133,12 +133,12 @@ create trigger content_touch before update on public.site_content for each row e
 -- список зареєстрованих клієнтів для адмінки
 drop function if exists public.admin_list_users();
 create or replace function public.admin_list_users()
-returns table (email text, tg_username text, phone text, tg_name text, created_at timestamptz, last_sign_in_at timestamptz, confirmed boolean, products text[])
+returns table (id uuid, email text, tg_username text, phone text, tg_name text, created_at timestamptz, last_sign_in_at timestamptz, confirmed boolean, products text[], is_admin boolean)
 language plpgsql stable security definer set search_path = public, auth as $$
 begin
   if not public.is_admin() then raise exception 'not allowed'; end if;
   return query
-    select case when u.raw_app_meta_data ? 'tg_id' then null else lower(u.email)::text end,
+    select u.id, case when u.raw_app_meta_data ? 'tg_id' then null else lower(u.email)::text end,
            nullif(lower(u.raw_app_meta_data->>'tg_username'), ''), nullif(u.raw_app_meta_data->>'phone', ''), nullif(u.raw_app_meta_data->>'tg_name', ''),
            u.created_at, u.last_sign_in_at, (u.email_confirmed_at is not null),
            coalesce(array(select distinct g.product_id from public.grants g where
@@ -146,7 +146,8 @@ begin
              or (g.tg_username is not null and g.tg_username = lower(u.raw_app_meta_data->>'tg_username'))
              or (g.phone is not null and g.phone = u.raw_app_meta_data->>'phone')
              or (g.tg_id is not null and g.tg_id = u.raw_app_meta_data->>'tg_id')
-             order by g.product_id), '{}')
+             order by g.product_id), '{}'),
+           exists(select 1 from public.admins a where a.user_id = u.id)
       from auth.users u order by u.created_at desc;
 end $$;
 

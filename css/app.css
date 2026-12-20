@@ -170,3 +170,11 @@ code{background:rgba(255,255,255,.07);padding:.1em .4em;border-radius:4px;font-s
   .rnav.prev{left:4px}.rnav.next{right:4px}
 }
 @media (max-width:520px){#rZo,#rZi{display:none}}
+
+/* додавання клієнтів (адмінка) */
+.checks{display:flex;flex-wrap:wrap;gap:8px 18px;padding:6px 0}
+.checks .chk{margin:0}
+.done{margin-top:14px;padding:14px;border:1px solid rgba(201,162,74,.45);border-radius:12px;background:rgba(201,162,74,.08)}
+.done textarea{width:100%;min-height:110px;font:inherit;font-size:14px;margin:8px 0;padding:10px;border-radius:8px}
+.tbl td.acts{white-space:normal;width:340px}
+td.acts .btn{margin:3px 0 3px 6px}
