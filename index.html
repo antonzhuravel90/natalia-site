@@ -1090,7 +1090,7 @@ const MUS=(()=>{let on=false,out=null,nodes=[],timer=null,nb=null;
     if(n>nextBird){bird(n+.1);if(Math.random()<.4)bird(n+.9+Math.random()*.6);nextBird=n+3+Math.random()*6}
     if(n>nextOwl){if(nextOwl)owl(n+.2);nextOwl=n+28+Math.random()*30}}
   return{start(){if(!actx||on)return;if(actx.state=='suspended')actx.resume();if(!out)build();on=true;const n=actx.currentTime;nextBird=n+1.5;nextOwl=n+15;
-      out.gain.cancelScheduledValues(n);out.gain.setValueAtTime(out.gain.value,n);out.gain.linearRampToValueAtTime(.25,n+3);timer=setInterval(sched,400)},
+      out.gain.cancelScheduledValues(n);out.gain.setValueAtTime(out.gain.value,n);out.gain.linearRampToValueAtTime(.125,n+3);timer=setInterval(sched,400)},
     stop(){if(!on)return;on=false;clearInterval(timer);if(out){const n=actx.currentTime;out.gain.cancelScheduledValues(n);out.gain.setValueAtTime(out.gain.value,n);out.gain.linearRampToValueAtTime(0,n+.8)}},
     get on(){return on}}})();
 function audioOn(){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}if(!actx){try{actx=new(window.AudioContext||window.webkitAudioContext)()}catch(e){return false}}if(actx.state=='suspended')actx.resume();return true}
