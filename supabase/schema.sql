@@ -188,3 +188,18 @@ create policy "products: admin update" on storage.objects for update to authenti
 drop policy if exists "products: admin delete" on storage.objects;
 create policy "products: admin delete" on storage.objects for delete to authenticated
   using (bucket_id = 'products' and public.is_admin());
+
+-- ---------- права ролей на Data API ----------
+-- Нові проєкти Supabase більше не дають anon/authenticated прав на таблиці автоматично.
+-- Тут лише «двері»; що саме видно і що можна змінювати, вирішують правила RLS вище.
+grant usage on schema public to anon, authenticated;
+grant select on public.products, public.site_content, public.grants to anon, authenticated;
+grant insert, update, delete on public.products, public.site_content, public.grants to authenticated;
+grant usage, select on sequence public.grants_id_seq to authenticated;
+revoke all on public.admins from anon, authenticated;
+grant execute on function public.is_admin(), public.my_email(), public.my_tg(), public.my_tg_id(),
+  public.my_phone(), public.owns_product(text) to anon, authenticated;
+revoke execute on function public.admin_list_users() from anon, public;
+grant execute on function public.admin_list_users() to authenticated;
+grant all on public.products, public.site_content, public.grants, public.admins to service_role;
+grant usage, select on sequence public.grants_id_seq to service_role;
