@@ -28,7 +28,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js"></script>
 <script src="js/app.js"></script>
 <script type="module">
-const {$, esc, toast, errText, sb, configured, authPanel, notConfigured, promoOn, money, whoText} = window.APP;
+const {$, esc, toast, errText, sb, configured, authPanel, notConfigured, promoOn, curPrice, money, whoText} = window.APP;
 const app = $('app');
 const PDFJS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/';
 const ICONS = {cards:'Карти таро', rune:'Руна', tree:'Дерево роду', moon:'Місяць', candle:'Свічка', eye:'Око', sun:'Сонце', wheel:'Колесо року', book:'Книга'};
@@ -45,7 +45,7 @@ let routedFor = null; /* щоб не малювати двічі (getSession + I
 async function route(){
   routedFor = user && user.id || '';
   $('who').textContent = whoText(user); $('out').hidden = !user;
-  if (!user) { app.innerHTML = '<div class="auth" id="authBox"></div>'; authPanel($('authBox'), {kicker:'Адмінка', lead:'Вхід для Наталі.', noSignup:true, noTelegram:true}); return; }
+  if (!user) { app.innerHTML = '<div class="auth" id="authBox"></div>'; authPanel($('authBox'), {kicker:'Адмінка', lead:'Вхід для Наталі.', noSignup:true, noTelegram:true, forgotHint:'Попросіть Антона задати новий пароль.'}); return; }
   const {data: isAdm} = await sb.rpc('is_admin');
   if (!isAdm) { app.innerHTML = `<div class="auth"><div class="panel"><div class="k">Адмінка</div><h1>Немає доступу</h1><p>Пошта <b>${esc(user.email)}</b> не має прав адміністратора.</p><a class="btn line" href="kabinet.html">До мого кабінету</a></div></div>`; return; }
   shell();
@@ -53,7 +53,7 @@ async function route(){
 
 function shell(){
   app.innerHTML = `<section class="page"><div class="wrap">
-    <div class="phead"><div><div class="k">Керування сайтом</div><h1>Адмінка</h1></div><a class="btn sm line" href="./" target="_blank" rel="noopener">Відкрити сайт</a></div>
+    <div class="phead"><div><div class="k">Керування сайтом</div><h1>Адмінка</h1></div><div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn sm line" href="https://claude.ai/artifact/EiqK7gP31gs4cqDLjhM1Wq" target="_blank" rel="noopener">Інструкція</a><a class="btn sm line" href="./" target="_blank" rel="noopener">Відкрити сайт</a></div></div>
     <nav class="atabs" id="tabs">
       <button data-t="products">Продукти</button><button data-t="grants">Доступи клієнтам</button>
       <button data-t="clients">Клієнти</button><button data-t="content">Тексти сайту</button>
@@ -90,10 +90,11 @@ async function drawProducts(){
   pane.innerHTML = `<div class="card">
     <div class="bar"><h2 style="margin:0;flex:1">Продукти</h2><button class="btn" id="addP">Додати продукт</button></div>
     <p class="muted" style="margin-top:0">Те, що позначено «у крамниці», показується на сайті в розділі «Крамниця». Повний PDF бачать лише клієнти з доступом.</p>
+    ${products.some(p => p.published && !p.file_path) ? `<div class="done" style="margin:0 0 16px">Без PDF: ${products.filter(p => p.published && !p.file_path).map(p => '«' + esc(p.title) + '»').join(', ')}. Клієнти з доступом поки не зможуть їх читати. Натисніть «Редагувати» і завантажте PDF у розділі «Файли».</div>` : ''}
     <div class="scroll"><table class="tbl"><thead><tr><th></th><th>Назва</th><th>Ціна</th><th>Стан</th><th>Клієнтів</th><th></th></tr></thead><tbody>
     ${products.map((p,i) => `<tr><td>${p.cover_url ? `<img src="${esc(p.cover_url)}" alt="">` : '<img alt="">'}</td>
       <td><b>${esc(p.title)}</b><div class="muted" style="font-size:12px">${esc(p.id)}</div></td>
-      <td>${promoOn(p) ? `<s class="muted">${money(p.old_price)}</s> ${money(p.price)}` : (money(p.price) || '<span class="muted">за запитом</span>')}</td>
+      <td>${promoOn(p) ? `<s class="muted">${money(p.old_price)}</s> ${money(p.price)}<div class="muted" style="font-size:12px">акція до ${new Date(p.promo_until).toLocaleDateString('uk-UA')}</div>` : (money(curPrice(p)) || '<span class="muted">за запитом</span>')}</td>
       <td>${p.published ? '<span class="pill ok">у крамниці</span>' : '<span class="pill off">приховано</span>'}${p.file_path ? '<span class="pill">PDF</span>' : '<span class="pill off">без PDF</span>'}${p.preview_pages ? `<span class="pill">уривок ${p.preview_pages} с.</span>` : ''}</td>
       <td>${cnt[p.id] || 0}</td>
       <td class="r"><button class="btn sm line" data-e="${i}">Редагувати</button></td></tr>`).join('') || '<tr><td colspan="6" class="muted">Ще немає продуктів</td></tr>'}
@@ -122,14 +123,15 @@ function drawEditor(){
     <div class="f"><label for="eIns">Що всередині (кожен пункт з нового рядка)</label><textarea id="eIns" style="min-height:140px">${esc((p.inside || []).join('\n'))}</textarea></div>
     <h3>Ціна</h3>
     <div class="row3">
-      <div class="f"><label for="ePrice">Ціна, грн</label><input id="ePrice" type="number" min="0" inputmode="numeric" value="${p.price ?? ''}" placeholder="порожньо = за запитом"></div>
-      <div class="f"><label for="eOld">Стара ціна (акція), грн</label><input id="eOld" type="number" min="0" inputmode="numeric" value="${p.old_price ?? ''}"></div>
+      <div class="f"><label for="ePrice">Ціна зараз, грн</label><input id="ePrice" type="number" min="0" inputmode="numeric" value="${p.price ?? ''}" placeholder="порожньо = за запитом"></div>
+      <div class="f"><label for="eOld">Звичайна ціна (якщо зараз акція), грн</label><input id="eOld" type="number" min="0" inputmode="numeric" value="${p.old_price ?? ''}" placeholder="без акції лишіть порожнім"></div>
       <div class="f"><label for="eUntil">Акція діє до</label><input id="eUntil" type="datetime-local" value="${toLocal(p.promo_until)}"></div>
     </div>
     <div class="row2">
       <div class="f"><label for="eLabel">Підпис акції</label><input id="eLabel" value="${esc(p.promo_label)}" placeholder="акція до 21 грудня"></div>
       <div class="f"><label for="eNote">Підпис під ціною</label><input id="eNote" value="${esc(p.price_note)}" placeholder="PDF-книга"></div>
     </div>
+    <p class="hint" style="margin-top:-6px">Акція: «Ціна зараз» = акційна, «Звичайна ціна» = закреслена. Після дати «Акція діє до» сайт сам покаже звичайну ціну. Без акції заповніть лише «Ціна зараз».</p>
     <h3>Файли</h3>
     <div class="row2">
       <div class="f"><label>Обкладинка</label>
@@ -336,7 +338,7 @@ async function adminFn(body){
   if (error) {
     let code = ''; try { code = (await error.context.json()).error; } catch {}
     const msg = {exists:'Такий клієнт уже є. Знайдіть його в списку нижче і задайте новий пароль.', bad_email:'Перевірте пошту', weak_password:'Пароль має бути від 8 символів',
-      forbidden:'Немає прав адміністратора', is_admin:'Адміністратора видалити не можна', self:'Себе видалити не можна', not_configured:'Функцію керування клієнтами ще не налаштовано'}[code];
+      forbidden:'Немає прав адміністратора', is_admin:'Адміністратора видалити не можна', self:'Цю дію не можна застосувати до себе', tg_admin:'Адміном може бути лише акаунт з поштою', not_configured:'Функцію керування клієнтами ще не налаштовано'}[code];
     throw new Error(msg || 'Не вдалося. Спробуйте ще раз');
   }
   return data;
@@ -407,6 +409,7 @@ async function listClients(reload){
       <button class="btn sm line" data-g="${esc(who(u))}">Відкрити книгу</button>
       ${u.email ? `<button class="btn sm line" data-pw="${u.id}" data-em="${esc(u.email)}">Новий пароль</button>` : ''}
       ${u.email && !u.confirmed ? `<button class="btn sm line" data-cf="${u.id}">Підтвердити пошту</button>` : ''}
+      ${u.email ? (u.is_admin ? (u.id === user.id ? '' : `<button class="btn sm line" data-adm="${u.id}" data-on="0">Забрати адміна</button>`) : `<button class="btn sm line" data-adm="${u.id}" data-on="1">Зробити адміном</button>`) : ''}
       ${u.is_admin ? '' : `<button class="btn sm danger" data-del="${u.id}">Видалити</button>`}
     </td></tr>`).join('')}</tbody></table>` : `<p class="muted">${q ? 'Нічого не знайдено' : 'Ще немає клієнтів'}</p>`;
   box.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { tab = 'grants'; $('tabs').querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.t === tab)); drawGrants(b.dataset.g); });
@@ -418,6 +421,10 @@ async function listClients(reload){
     b.disabled = true;
     try { await adminFn({action:'confirm', user_id:b.dataset.cf}); toast('Пошту підтверджено'); listClients(true); } catch (e) { toast(e.message, true); b.disabled = false; }
   });
+  box.querySelectorAll('[data-adm]').forEach(b => confirmBtn(b, b.dataset.on === '1' ? 'Дати повний доступ до адмінки?' : 'Точно забрати?', async () => {
+    try { await adminFn({action:'set_admin', user_id:b.dataset.adm, admin:b.dataset.on === '1'}); toast(b.dataset.on === '1' ? 'Тепер це адмін: може керувати сайтом' : 'Права адміна забрано'); listClients(true); }
+    catch (e) { toast(e.message, true); }
+  }));
   box.querySelectorAll('[data-del]').forEach(b => confirmBtn(b, 'Точно видалити?', async () => {
     try { await adminFn({action:'delete', user_id:b.dataset.del}); toast('Акаунт видалено. Видані доступи лишились у «Доступах»'); listClients(true); }
     catch (e) { toast(e.message, true); }

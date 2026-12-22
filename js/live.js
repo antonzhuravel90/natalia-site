@@ -9,6 +9,8 @@ const H = {apikey: C.key};
 const get = path => fetch(C.url.replace(/\/$/, '') + '/rest/v1/' + path, {headers: H}).then(r => r.ok ? r.json() : null).catch(() => null);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const promoOn = p => !!(p.old_price && p.price && (!p.promo_until || Date.parse(p.promo_until) > Date.now()));
+/* після кінця акції клієнт платить звичайну (стару) ціну */
+const cur = p => (p.old_price && p.promo_until && !promoOn(p)) ? p.old_price : p.price;
 const byId = id => document.getElementById(id);
 
 Promise.all([
@@ -19,11 +21,11 @@ Promise.all([
   try { if (Array.isArray(content)) applyContent(Object.fromEntries(content.map(r => [r.key, r.value]))); } catch (e) { console.warn('live content', e); }
 });
 
-function buyText(p){ return `«${p.title}» (PDF)${p.price ? `, ${p.price} грн` : ''}`; }
+function buyText(p){ return `«${p.title}» (PDF)${cur(p) ? `, ${cur(p)} грн` : ''}`; }
 function priceBlock(p){
   if (!p.price) return '<b>за запитом</b>';
   if (promoOn(p)) return `<span class="pv"><s>${p.old_price} грн</s><b>${p.price} грн</b></span>${p.promo_label ? `<small class="pm">${esc(p.promo_label)}</small>` : ''}`;
-  return `<b>${p.price} грн</b>${p.price_note ? `<small>${esc(p.price_note)}</small>` : ''}`;
+  return `<b>${cur(p)} грн</b>${p.price_note ? `<small>${esc(p.price_note)}</small>` : ''}`;
 }
 
 function applyProducts(list){
@@ -32,8 +34,8 @@ function applyProducts(list){
   list.forEach(p => {
     if (p.preview_pages > 0 && p.preview_base) {
       BOOKS[p.id] = {dir: p.preview_base.replace(/\/$/, ''), n: p.preview_pages, r: +p.page_ratio || .707, pv: 1, nohd: /^https?:/.test(p.preview_base),
-        t: 'Уривок: ' + p.title, buy: buyText(p), bt: p.price ? `Купити PDF · ${p.price} грн` : 'Купити PDF',
-        full: `${p.pages_total ? `Повністю: ${p.pages_total} сторінок` : 'Повна версія'}${p.price ? `, PDF за ${p.price} грн` : ''}.`};
+        t: 'Уривок: ' + p.title, buy: buyText(p), bt: cur(p) ? `Купити PDF · ${cur(p)} грн` : 'Купити PDF',
+        full: `${p.pages_total ? `Повністю: ${p.pages_total} сторінок` : 'Повна версія'}${cur(p) ? `, PDF за ${cur(p)} грн` : ''}.`};
     } else delete BOOKS[p.id];
   });
   grid.innerHTML = list.map(p => {
@@ -54,7 +56,7 @@ function applyProducts(list){
   /* журнал «Йоль» на полиці: ціна і кнопка купівлі */
   const y = list.find(p => p.id === 'yol');
   if (y && byId('yPrice')) {
-    byId('yPrice').innerHTML = !y.price ? '' : promoOn(y) ? `<span class="pv"><s>${y.old_price} грн</s><b>${y.price} грн</b></span>${y.promo_label ? `<small>${esc(y.promo_label)}</small>` : ''}` : `<span class="pv"><b>${y.price} грн</b></span>`;
+    byId('yPrice').innerHTML = !y.price ? '' : promoOn(y) ? `<span class="pv"><s>${y.old_price} грн</s><b>${y.price} грн</b></span>${y.promo_label ? `<small>${esc(y.promo_label)}</small>` : ''}` : `<span class="pv"><b>${cur(y)} грн</b></span>`;
     document.querySelectorAll('#lBuy [data-buy], #rBuy').forEach(b => { b.dataset.buy = buyText(y); });
     if (BOOKS.yol && byId('rBuy')) byId('rBuy').textContent = BOOKS.yol.bt;
   }
