@@ -1,4 +1,4 @@
-// Керування клієнтами з адмінки: створити акаунт, задати новий пароль, підтвердити пошту, видалити.
+// Керування клієнтами з адмінки: створити акаунт, задати новий пароль, підтвердити пошту, видалити, дати чи забрати права адміна.
 // Викликати може лише адмін (перевірка за його сесією і таблицею admins). Без зовнішніх залежностей.
 // Розгортання: supabase functions deploy admin-users --no-verify-jwt   (сесію перевіряємо самі)
 // Секрети: SITE_URL (вже є для telegram-login).
@@ -98,6 +98,21 @@ Deno.serve(async (req) => {
       const r = await gotrue(`/admin/users/${id}`, "DELETE");
       if (!r.ok) throw new Error("delete " + r.status);
       return json({ id, ok: true }, 200, origin);
+    }
+    if (action === "set_admin") {
+      const on = b.admin === true;
+      if (!on && id === me) return json({ error: "self" }, 400, origin);
+      if (on) {
+        const u = await gotrue(`/admin/users/${id}`, "GET");
+        if (!u.ok || !u.d?.id) return json({ error: "bad_user" }, 400, origin);
+        if (u.d.app_metadata?.tg_id) return json({ error: "tg_admin" }, 400, origin);
+        const r = await fetch(`${SB_URL}/rest/v1/admins`, { method: "POST", headers: { ...svcHeaders(), Prefer: "resolution=ignore-duplicates" }, body: JSON.stringify({ user_id: id }) });
+        if (!r.ok) throw new Error("admin add " + r.status);
+      } else {
+        const r = await fetch(`${SB_URL}/rest/v1/admins?user_id=eq.${id}`, { method: "DELETE", headers: svcHeaders() });
+        if (!r.ok) throw new Error("admin rm " + r.status);
+      }
+      return json({ id, admin: on }, 200, origin);
     }
     return json({ error: "bad_action" }, 400, origin);
   } catch (e) {

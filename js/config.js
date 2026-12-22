@@ -7,5 +7,6 @@ window.SB_CONFIG = {
   url: "https://zvnxyhblwfysrjhpydvz.supabase.co",
   key: "sb_publishable_OiryVmtSHCpnusUpMEtpEQ_DvhJOeb-",
   telegram: "",          // бот 9076011771; вимкнено, доки BotFather не збереже адресу повернення
-  google: false
+  google: false,
+  mail: false            // true, коли в Supabase налаштовано власну пошту (SMTP): тоді клієнти можуть самі реєструватися і відновлювати пароль
 };

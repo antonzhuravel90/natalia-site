@@ -24,6 +24,11 @@ const configured = !!(C.url && C.key);
 const sb = configured && window.supabase ? window.supabase.createClient(C.url, C.key, {auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,flowType:'implicit'}}) : null;
 
 const promoOn = p => !!(p.old_price && p.price && (!p.promo_until || Date.parse(p.promo_until) > Date.now()));
+/* ціна, яку платить клієнт зараз: після кінця акції повертається звичайна (стара) ціна */
+const curPrice = p => (p.old_price && p.promo_until && !promoOn(p)) ? p.old_price : p.price;
+/* листи з Supabase (підтвердження, відновлення пароля) працюють лише з власною поштою SMTP.
+   mail: false = без самостійної реєстрації і відновлення пароля: кабінети створює Наталі в адмінці. */
+const mailOn = C.mail !== false;
 const money = n => n == null ? '' : `${n} грн`;
 
 /* ---------- вхід через Telegram (OpenID Connect + серверна функція telegram-login) ---------- */
@@ -97,11 +102,11 @@ function authPanel(root, opts){
     root.innerHTML = `<div class="panel">
       <div class="k">${esc(opts.kicker || 'Особистий кабінет')}</div>
       <h1>${titles[mode]}</h1>
-      <p>${mode==='in' ? esc(opts.lead || 'Тут живуть ваші книги і журнали: читайте онлайн і завантажуйте PDF.')
+      <p>${mode==='in' ? esc(opts.lead || (mailOn ? 'Тут живуть ваші книги і журнали: читайте онлайн і завантажуйте PDF.' : 'Тут живуть ваші книги: читайте онлайн і завантажуйте PDF. Після покупки Наталі надішле вам пошту і пароль для входу.'))
         : mode==='up' ? (tgOn ? 'Купували через Telegram? Просто увійдіть через Telegram. Або вкажіть пошту, яку ви назвали Наталі під час покупки.' : gOn ? 'Увійдіть через Google або вкажіть пошту. Беріть ту саму пошту, яку ви назвали Наталі під час покупки, тоді книги одразу зʼявляться в кабінеті.' : 'Вкажіть ту саму пошту, яку ви назвали Наталі під час покупки. Так ваші книги одразу зʼявляться в кабінеті.')
         : mode==='forgot' ? 'Надішлемо на пошту посилання, щоб задати новий пароль.'
         : 'Придумайте новий пароль, щонайменше 8 символів.'}</p>
-      ${mode==='in'||mode==='up' ? `<div class="tabs" role="tablist"><button type="button" data-m="in" class="${mode==='in'?'on':''}">Увійти</button>${opts.noSignup?'':`<button type="button" data-m="up" class="${mode==='up'?'on':''}">Зареєструватися</button>`}</div>`:''}
+      ${(mode==='in'||mode==='up') && !(opts.noSignup||!mailOn) ? `<div class="tabs" role="tablist"><button type="button" data-m="in" class="${mode==='in'?'on':''}">Увійти</button>${(opts.noSignup||!mailOn)?'':`<button type="button" data-m="up" class="${mode==='up'?'on':''}">Зареєструватися</button>`}</div>`:''}
       ${(mode==='in'||mode==='up') ? tgBtn(opts.noTelegram) : ''}
       <form novalidate>
         ${mode!=='reset' ? `<div class="f"><label for="aEmail">Пошта</label><input id="aEmail" type="email" autocomplete="email" inputmode="email" required></div>`:''}
@@ -109,7 +114,7 @@ function authPanel(root, opts){
         <button class="btn" type="submit">${mode==='in'?'Увійти':mode==='up'?'Створити кабінет':mode==='forgot'?'Надіслати посилання':'Зберегти пароль'}</button>
         <div class="err" id="aErr" role="alert"></div>
       </form>
-      <div class="alt">${mode==='in' ? '<button class="lnk" type="button" data-m="forgot">Забули пароль?</button>'
+      <div class="alt">${mode==='in' ? (mailOn ? '<button class="lnk" type="button" data-m="forgot">Забули пароль?</button>' : `<span class="muted">Забули пароль? ${opts.forgotHint || 'Напишіть Наталі в <a href="https://t.me/NataliaZhyravel" target="_blank" rel="noopener">Telegram</a>, вона задасть новий.'}</span>`)
         : mode==='forgot' ? '<button class="lnk" type="button" data-m="in">Повернутися до входу</button>' : ''}</div>
     </div>`;
     root.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { mode = b.dataset.m; draw(); });
@@ -156,5 +161,5 @@ function notConfigured(root){
     <li>Вписати Project URL і publishable key у <code>js/config.js</code></li></ol></div>`;
 }
 
-window.APP = { $, esc, toast, errText, sb, configured, authPanel, notConfigured, promoOn, money, tgOn, gOn, tgFinish, whoText };
+window.APP = { $, esc, toast, errText, sb, configured, authPanel, notConfigured, promoOn, curPrice, mailOn, money, tgOn, gOn, tgFinish, whoText };
 })();
