@@ -123,7 +123,7 @@ drop policy if exists "content: admin write" on public.site_content;
 create policy "content: admin write" on public.site_content for all
   using (public.is_admin()) with check (public.is_admin());
 
-create or replace function public.touch_updated_at() returns trigger language plpgsql as $$
+create or replace function public.touch_updated_at() returns trigger language plpgsql set search_path = public as $$
 begin new.updated_at = now(); return new; end $$;
 drop trigger if exists products_touch on public.products;
 create trigger products_touch before update on public.products for each row execute function public.touch_updated_at();

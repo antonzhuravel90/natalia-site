@@ -127,6 +127,7 @@ function authPanel(root, opts){
       const pw = $('aPass') ? $('aPass').value : '';
       const er = $('aErr'); er.textContent = '';
       if (mode!=='reset' && !/^\S+@\S+\.\S+$/.test(em)) { er.textContent = 'Перевірте адресу пошти'; return; }
+      if (mode==='up' && /@tg\.zhuravel\.win$/.test(em)) { er.textContent = 'Ця адреса службова, вкажіть свою пошту'; return; }
       if (mode!=='forgot' && pw.length < 8) { er.textContent = 'Пароль закороткий: щонайменше 8 символів'; return; }
       const btn = f.querySelector('button[type=submit]'); btn.disabled = true;
       try {

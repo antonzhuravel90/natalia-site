@@ -125,11 +125,25 @@ Deno.serve(async (req) => {
 
     // 3. користувач Supabase + одноразовий токен входу
     const email = `tg-${tgId}@${EMAIL_DOMAIN}`;
-    const cr = await gotrue("/admin/users", "POST", { email, email_confirm: true, app_metadata: meta, user_metadata: { name: meta.tg_name } });
-    if (!cr.ok && cr.status !== 422) throw new Error("create " + cr.status + " " + JSON.stringify(cr.d));
-    const gl = await gotrue("/admin/generate_link", "POST", { type: "magiclink", email });
-    const hashed = gl.d.hashed_token ?? gl.d.properties?.hashed_token, uid = gl.d.id ?? gl.d.user?.id;
-    if (!gl.ok || !hashed || !uid) throw new Error("link " + gl.status);
+    const link = async () => {
+      const cr = await gotrue("/admin/users", "POST", { email, email_confirm: true, app_metadata: meta, user_metadata: { name: meta.tg_name } });
+      if (!cr.ok && cr.status !== 422) throw new Error("create " + cr.status + " " + JSON.stringify(cr.d));
+      const gl = await gotrue("/admin/generate_link", "POST", { type: "magiclink", email });
+      const u = gl.d.user ?? gl.d;
+      return { ok: gl.ok, hashed: gl.d.hashed_token ?? gl.d.properties?.hashed_token, uid: u?.id, owner: String(u?.app_metadata?.tg_id ?? ""), status: gl.status };
+    };
+    let l = await link();
+    if (l.ok && l.uid && l.owner !== tgId) {
+      // Службову адресу tg-<id>@… хтось зареєстрував сам (через форму з паролем), а не ця функція.
+      // Не віддаємо йому вхід: видаляємо такий акаунт і створюємо справжній.
+      console.warn("telegram-login: removing squatted service account", l.uid);
+      const del = await gotrue(`/admin/users/${l.uid}`, "DELETE");
+      if (!del.ok) throw new Error("squat delete " + del.status);
+      l = await link();
+      if (l.owner !== tgId) throw new Error("squat persists");
+    }
+    const { hashed, uid } = l;
+    if (!l.ok || !hashed || !uid) throw new Error("link " + l.status);
     const up = await gotrue(`/admin/users/${uid}`, "PUT", { app_metadata: meta }); // @username і телефон можуть змінитися
     if (!up.ok) throw new Error("update " + up.status);
     // привʼязуємо доступи, видані за @username чи телефоном, до id в Telegram (щоб зміна @username їх не забрала)
