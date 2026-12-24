@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Cormorant+Infant:ital,wght@1,500&family=Montserrat:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/app.css?v=1224">
 </head>
 <body>
 <header class="top"><div class="wrap">
@@ -24,11 +24,11 @@
 <main id="app"><div class="auth"><p class="muted">Завантаження…</p></div></main>
 <div id="toast" role="status" aria-live="polite"></div>
 
-<script src="js/config.js"></script>
+<script src="js/config.js?v=1224"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js"></script>
-<script src="js/app.js"></script>
+<script src="js/app.js?v=1224"></script>
 <script type="module">
-const {$, esc, toast, errText, sb, configured, authPanel, notConfigured, promoOn, curPrice, money, whoText} = window.APP;
+const {$, esc, toast, errText, sb, configured, authPanel, notConfigured, promoOn, curPrice, money, whoText, pages} = window.APP;
 const app = $('app');
 const PDFJS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/';
 const ICONS = {cards:'Карти таро', rune:'Руна', tree:'Дерево роду', moon:'Місяць', candle:'Свічка', eye:'Око', sun:'Сонце', wheel:'Колесо року', book:'Книга'};
@@ -46,7 +46,9 @@ async function route(){
   routedFor = user && user.id || '';
   $('who').textContent = whoText(user); $('out').hidden = !user;
   if (!user) { app.innerHTML = '<div class="auth" id="authBox"></div>'; authPanel($('authBox'), {kicker:'Адмінка', lead:'Вхід для Наталі.', noSignup:true, noTelegram:true, forgotHint:'Попросіть Антона задати новий пароль.'}); return; }
-  const {data: isAdm} = await sb.rpc('is_admin');
+  const uid = user.id, {data: isAdm, error: admErr} = await sb.rpc('is_admin');
+  if (!user || user.id !== uid) return;
+  if (admErr) { app.innerHTML = `<div class="auth"><div class="panel"><div class="k">Адмінка</div><h1>Немає звʼязку</h1><p>${esc(errText(admErr))}</p><button class="btn line" onclick="location.reload()">Спробувати ще раз</button></div></div>`; return; }
   if (!isAdm) { app.innerHTML = `<div class="auth"><div class="panel"><div class="k">Адмінка</div><h1>Немає доступу</h1><p>Пошта <b>${esc(user.email)}</b> не має прав адміністратора.</p><a class="btn line" href="kabinet.html">До мого кабінету</a></div></div>`; return; }
   shell();
 }
@@ -73,8 +75,8 @@ async function loadProducts(){
 /* кнопка, що просить другого натискання замість діалогу */
 function confirmBtn(btn, label, fn){
   btn.onclick = async () => {
-    if (btn.dataset.arm) { delete btn.dataset.arm; btn.disabled = true; try { await fn(); } finally { btn.disabled = false; } return; }
-    const old = btn.textContent; btn.dataset.arm = 1; btn.textContent = label;
+    if (btn.dataset.arm) { delete btn.dataset.arm; btn.textContent = btn.dataset.old; btn.disabled = true; try { await fn(); } finally { btn.disabled = false; } return; }
+    const old = btn.dataset.old = btn.textContent; btn.dataset.arm = 1; btn.textContent = label;
     setTimeout(() => { if (btn.isConnected && btn.dataset.arm) { delete btn.dataset.arm; btn.textContent = old; } }, 3500);
   };
 }
@@ -86,6 +88,7 @@ async function drawProducts(){
   pane.innerHTML = '<div class="card"><p class="muted">Завантажую…</p></div>';
   await loadProducts();
   const {data: gs} = await sb.from('grants').select('product_id');
+  if (tab !== 'products' || editing) return; /* поки вантажилось, відкрили іншу вкладку */
   const cnt = {}; (gs || []).forEach(g => cnt[g.product_id] = (cnt[g.product_id] || 0) + 1);
   pane.innerHTML = `<div class="card">
     <div class="bar"><h2 style="margin:0;flex:1">Продукти</h2><button class="btn" id="addP">Додати продукт</button></div>
@@ -139,7 +142,7 @@ function drawEditor(){
         <div><input type="file" id="cFile" accept="image/*"><div class="hint">JPG або PNG. Зменшимо до 900 px автоматично.</div></div></div></div>
       <div class="f"><label>Повний PDF (бачать лише клієнти з доступом)</label>
         <div class="drop"><input type="file" id="pFile" accept="application/pdf">
-        <div class="hint" id="pInfo">${p.file_path ? `Завантажено: ${p.pages_total || '?'} сторінок. Новий файл замінить старий.` : 'Файл ще не завантажено.'}</div>
+        <div class="hint" id="pInfo">${p.file_path ? `Завантажено: ${p.pages_total ? pages(p.pages_total) : 'PDF'}. Новий файл замінить старий.` : 'Файл ще не завантажено.'}</div>
         <div class="prog" id="pProg" hidden><i></i></div></div>
         <div class="row2" style="margin-top:12px"><div><label for="ePv">Уривок на сайті, сторінок</label><input id="ePv" type="number" min="0" max="120" value="${p.preview_pages || 0}"></div>
         <div style="display:flex;align-items:end"><button class="btn sm line" id="mkPv" ${p.file_path ? '' : 'disabled'}>Оновити уривок з PDF</button></div></div>
@@ -171,7 +174,7 @@ function collect(){
   p.price = num($('ePrice').value); p.old_price = num($('eOld').value);
   p.promo_until = $('eUntil').value ? new Date($('eUntil').value).toISOString() : null;
   p.promo_label = $('eLabel').value.trim(); p.price_note = $('eNote').value.trim();
-  p.preview_pages = num($('ePv').value) || 0; p.published = $('ePub').checked; p.hot = $('eHot').checked; p.sort = +$('eSort').value || 100;
+  p.preview_pages = num($('ePv').value) || 0; p.published = $('ePub').checked; p.hot = $('eHot').checked; p.sort = $('eSort').value === '' ? 100 : +$('eSort').value;
 }
 const row = p => { const {_new, created_at, updated_at, ...r} = p; return r; };
 
@@ -245,7 +248,7 @@ async function uploadPdf(file){
   p.file_path = path; if (old && old !== path) sb.storage.from('products').remove([old]);
   if (!p.cover_url && !$('cFile').files[0]) { prog(.45, 'Роблю обкладинку з першої сторінки…'); p.cover_url = await uploadCover(await canvasBlob(await renderPage(doc, 1, 900), .86), p.id); }
   if (p.preview_pages > 0) await makePreview(doc, p.preview_pages);
-  prog(null, `Готово: ${p.pages_total} сторінок.`); doc.destroy();
+  prog(null, `Готово: ${pages(p.pages_total)}.`); doc.destroy();
 }
 async function rebuildPreview(){
   collect(); const p = editing, btn = $('mkPv');
@@ -258,7 +261,7 @@ async function rebuildPreview(){
       await makePreview(doc, p.preview_pages); doc.destroy();
     } else p.preview_base = '';
     const {error} = await sb.from('products').update({preview_base: p.preview_base, preview_pages: p.preview_pages}).eq('id', p.id); if (error) throw error;
-    prog(null, `Уривок оновлено: ${p.preview_pages} сторінок.`); toast('Уривок оновлено');
+    prog(null, `Уривок оновлено: ${pages(p.preview_pages)}.`); toast('Уривок оновлено');
   } catch (e) { toast(errText(e), true); prog(null); }
   finally { btn.disabled = false; }
 }
@@ -267,6 +270,7 @@ async function rebuildPreview(){
 async function drawGrants(prefill){
   const pane = $('pane');
   if (!products.length) await loadProducts();
+  if (tab !== 'grants') return;
   pane.innerHTML = `<div class="card"><h2>Відкрити доступ</h2>
       <p class="muted" style="margin-top:0">Вкажіть пошту клієнта (ту, з якою він входить у кабінет: пароль або Google). Якщо клієнта ще немає, створіть йому кабінет у вкладці «Клієнти» або книга зʼявиться одразу після його реєстрації на цю пошту. Також можна вказати @username у Telegram чи телефон.</p>
       <div class="row2"><div class="f"><label for="gEm">Пошта клієнта (можна кілька, кожна з нового рядка)</label><textarea id="gEm" style="min-height:52px" placeholder="olena@gmail.com">${esc(prefill || '')}</textarea><div class="hint">Приклад: olena@gmail.com · також працює @username або +380…</div></div>
@@ -288,6 +292,7 @@ async function listGrants(){
     const {data, error} = await sb.from('grants').select('*').order('created_at', {ascending:false});
     if (error) { box.innerHTML = `<p class="err">${esc(errText(error))}</p>`; return; }
     grantsCache = data; listGrants.fresh = true;
+    if (!box.isConnected) return;
   }
   const q = ($('gQ').value || '').trim().toLowerCase(), f = $('gF').value, title = id => (products.find(p => p.id === id) || {}).title || id;
   const qd = q.replace(/\D/g, ''), qa = q.replace(/^@/, '');
@@ -332,7 +337,7 @@ async function addGrant(){
 }
 
 /* ===================== КЛІЄНТИ ===================== */
-const SITE_CAB = location.origin + location.pathname.replace(/admin\.html$/, '') + 'kabinet.html';
+const SITE_CAB = new URL('kabinet.html', location.href).href; /* працює і з адреси /admin */
 async function adminFn(body){
   const {data, error} = await sb.functions.invoke('admin-users', {body});
   if (error) {
@@ -356,6 +361,7 @@ function showCreds(email, pass){
 async function drawClients(){
   const pane = $('pane');
   if (!products.length) await loadProducts();
+  if (tab !== 'clients') return;
   pane.innerHTML = `<div class="card"><h2>Додати клієнта</h2>
       <p class="muted" style="margin-top:0">Створіть клієнту кабінет одразу з паролем і відкрийте куплені книги. Підтверджувати пошту клієнту не треба, ви отримаєте готовий текст для відправки.</p>
       <div class="row2"><div class="f"><label for="cEm">Пошта клієнта</label><input id="cEm" type="email" autocomplete="off" placeholder="olena@gmail.com"></div>
@@ -396,6 +402,7 @@ async function listClients(reload){
     const {data, error} = await sb.rpc('admin_list_users');
     if (error) { box.innerHTML = `<p class="err">${esc(errText(error))}</p>`; return; }
     clientsCache = data || [];
+    if (!box.isConnected) return;
   }
   const q = ($('cQ').value || '').trim().toLowerCase();
   const rows = clientsCache.filter(u => !q || (u.email || '').includes(q) || (u.tg_username || '').includes(q.replace(/^@/, '')));
@@ -437,6 +444,7 @@ async function drawContent(){
   const pane = $('pane');
   pane.innerHTML = '<div class="card"><p class="muted">Завантажую…</p></div>';
   const {data, error} = await sb.from('site_content').select('key,value');
+  if (tab !== 'content') return;
   if (error) { pane.innerHTML = `<div class="card"><p class="err">${esc(errText(error))}</p></div>`; return; }
   content = Object.fromEntries(data.map(r => [r.key, r.value]));
   const a = content.about || {}, l = content.links || {};

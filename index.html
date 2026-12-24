@@ -900,6 +900,8 @@ function makeBook(holder,cfg){
 }
 
 const $=i=>document.getElementById(i);
+/* 1 сторінка, 2 сторінки, 5 сторінок */
+const pages=n=>n+' '+(n%10==1&&n%100!=11?'сторінка':n%10>=2&&n%10<=4&&(n%100<12||n%100>14)?'сторінки':'сторінок');
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches,MOB=matchMedia('(hover:none) and (pointer:coarse)').matches,READ=/[?&]read=1/.test(location.search);
 
 /* небо за місцевим часом відвідувача: день, світанок, захід, ніч */
@@ -1067,7 +1069,8 @@ function dkHTML(d){const st=`flex:0 0 ${(d.w/12.4).toFixed(2)}%;height:${d.h}%;-
  const art=d.cls=='round'?`<i class="ra">${SV[d.art]}</i>`:d.cls=='bee'?`<i class="ba">${SV.bee}</i>`:`<i class="ti">${SV[d.art]}</i>`;
  return `<div class="dk2b v ${d.cls||''}" style="${st}"><div class="spn">${pub}${d.fine.length?`<div class="fi">${d.fine.map((f,k)=>k==0?`<i>${f}</i>`:`<span>${f}</span>`).join('')}</div>`:''}<div class="tt">${d.tt}</div>${art}</div></div>`}
 $('row2').innerHTML=DK.map(dkHTML).join('');$('row2').classList.add('decks');
-function showVol(i){const v=VOLS[i];$('lName').textContent=v.n;$('lSt').textContent=v.open?`Випуск ${ROM[i]} · уривок 48 сторінок`:`Випуск ${ROM[i]} · вийде ${v.d}`;$('lOpen').textContent=v.open?'Погортати уривок':'Вийде '+v.d;$('lOpen').disabled=!v.open;$('lOpen').dataset.v=i;$('lBuy').classList.toggle('hide',!v.open)}
+let YN=48;/* скільки сторінок в уривку «Йоль» */
+function showVol(i){const v=VOLS[i];$('lName').textContent=v.n;$('lSt').textContent=v.open?`Випуск ${ROM[i]}`+(YN?` · уривок ${pages(YN)}`:''):`Випуск ${ROM[i]} · вийде ${v.d}`;$('lOpen').textContent=v.open?'Погортати уривок':'Вийде '+v.d;$('lOpen').disabled=!v.open;$('lOpen').dataset.v=i;$('lBuy').classList.toggle('hide',!v.open)}
 document.querySelectorAll('.vol').forEach(el=>{const i=+el.dataset.v;
   el.addEventListener('pointerenter',()=>showVol(i));el.addEventListener('focus',()=>showVol(i));
   el.addEventListener('pointerleave',()=>{if(!el.matches(':focus'))showVol(0)});
@@ -1116,7 +1119,7 @@ function paintR(){
   rb.classList.toggle('closed',two&&sp==0);
   $('rPrev').disabled=sp<=0;$('rNext').disabled=sp>=maxS();$('rRange').value=sp;
   const l=leftOf(sp),r=rightOf(sp);
-  $('rNum').textContent=sp==0?'Обкладинка':BK.pv?(Math.max(l,r)>=PAGES-1?'Кінець уривка':`Уривок · ${BK.n} сторінок`):two?(r<PAGES?`Сторінки ${l}–${r} з ${PAGES-1}`:`Сторінка ${l} з ${PAGES-1}`):(r==0?'Обкладинка':`Сторінка ${r} з ${PAGES-1}`);
+  $('rNum').textContent=sp==0?'Обкладинка':BK.pv?(Math.max(l,r)>=PAGES-1?'Кінець уривка':`Уривок · ${pages(BK.n)}`):two?(r<PAGES?`Сторінки ${l}–${r} з ${PAGES-1}`:`Сторінка ${l} з ${PAGES-1}`):(r==0?'Обкладинка':`Сторінка ${r} з ${PAGES-1}`);
   stacks();preload();
 }
 /* фон читалки: тихі звуки природи (вітер у лісі, потічок, вогонь у печі з потріскуванням, пташки), синтез у браузері, без файлів */
@@ -1177,9 +1180,10 @@ function flipR(dir,dur){return new Promise(done=>{
   const ez="cubic-bezier(.45,.05,.3,1)",mid=(from+to)/2;
   const an=lf.animate([{transform:`rotateY(${from}deg)`},{transform:`rotateY(${mid}deg) translateZ(${pw*.06}px) skewY(${dir>0?-2:2}deg)`,offset:.5},{transform:`rotateY(${to}deg)`}],{duration:dur,easing:ez,fill:"forwards"});
   lf.querySelectorAll('.sh').forEach(x=>x.animate([{opacity:0},{opacity:1},{opacity:0}],{duration:dur,easing:ez}));
-  an.onfinish=()=>{sp+=dir;paintR();lf.remove();done()};
+  let fin=false;const end=()=>{if(fin)return;fin=true;sp=Math.max(0,Math.min(sp+dir,maxS()));paintR();lf.remove();done()};an.onfinish=end;an.oncancel=end;setTimeout(end,dur+600);
 })})}
-async function turnR(dir){if(busy)return;if(dir>0&&sp>=maxS())return;if(dir<0&&sp<=0)return;busy=true;await flipR(dir,RM?420:two&&((dir>0&&sp==0)||(dir<0&&sp==1))?1000:780);busy=false}
+let resz=false;
+async function turnR(dir){if(busy)return;if(dir>0&&sp>=maxS())return;if(dir<0&&sp<=0)return;busy=true;await flipR(dir,RM?420:two&&((dir>0&&sp==0)||(dir<0&&sp==1))?1000:780);busy=false;if(resz){resz=false;sizeReader();paintR()}}
 $('rPrev').onclick=()=>turnR(-1);$('rNext').onclick=()=>turnR(1);
 $('rRange').addEventListener('input',e=>{if(busy)return;sp=+e.target.value;paintR()});
 let rx=null,ry=0,rmoved=false,lastTap=0,dtz=0;
@@ -1214,18 +1218,20 @@ function setZoom(z,fx,fy){const st=$('rstage'),r0=rb.getBoundingClientRect(),u=f
     st.scrollLeft=rb.offsetLeft+u*rb.offsetWidth-(fx-sr.left);st.scrollTop=rb.offsetTop+v*rb.offsetHeight-(fy-sr.top)})}}
 $('zoomBtn').onclick=()=>setZoom(ZOOM>1?1:2.4);
 rb.addEventListener('dblclick',e=>{if(e.target.closest('.cta')||Date.now()-dtz<800)return;e.preventDefault();setZoom(ZOOM>1?1:2.4,e.clientX,e.clientY)});
-let fsByUs=false;
+let fsByUs=false,BKEY='yol';
 let YBUY=null;
+let openN=0;
 async function openReader(key){
-  BK=BOOKS[key]||BOOKS.yol;PAGES=BK.pv?BK.n+1:BK.n;
+  const bk=BOOKS[key||'yol'];if(!bk){toast('Уривок поки недоступний');return}
+  BK=bk;BKEY=key||'yol';const my=++openN,live=()=>my===openN&&$('readerModal').classList.contains('show');PAGES=BK.pv?BK.n+1:BK.n;
   if(YBUY==null)YBUY=[$('rBuy').dataset.buy,$('rBuy').textContent];$('rBuy').dataset.buy=BK.buy||YBUY[0];$('rBuy').textContent=BK.bt||YBUY[1];
   $('readerModal').setAttribute('aria-label',BK.t);
   setZoom(1);sp=0;sizeReader();paintR();openModal('readerModal');setSound(sndPref(),false);
   try{if(!document.fullscreenElement&&document.documentElement.requestFullscreen){await document.documentElement.requestFullscreen();fsByUs=true}}catch(e){}
-  setTimeout(()=>{sizeReader();paintR();setTimeout(()=>{if(sp==0)turnR(1)},450)},250);
+  setTimeout(()=>{if(!live())return;sizeReader();paintR();setTimeout(()=>{if(live()&&sp==0)turnR(1)},450)},250);
 }
-addEventListener('resize',()=>{if($('readerModal').classList.contains('show')&&!busy){sizeReader();paintR()}});
-addEventListener('keydown',e=>{if(!$('readerModal').classList.contains('show'))return;if(e.key=="ArrowRight")turnR(1);if(e.key=="ArrowLeft")turnR(-1)});
+addEventListener('resize',()=>{if($('readerModal').classList.contains('show')){if(busy){resz=true;return}sizeReader();paintR()}});
+addEventListener('keydown',e=>{if(!$('readerModal').classList.contains('show')||$('bookModal').classList.contains('show')||e.target.id=='rRange')return;if(e.key=="ArrowRight")turnR(1);if(e.key=="ArrowLeft")turnR(-1)});
 
 /* ---------- модалки, посилання ---------- */
 document.querySelectorAll('[data-link]').forEach(b=>{const u=LINKS[b.dataset.link];if(!u||b.tagName==='A')return;
@@ -1233,9 +1239,10 @@ document.querySelectorAll('[data-link]').forEach(b=>{const u=LINKS[b.dataset.lin
   a.dataset.link=b.dataset.link;a.href=u;a.target='_blank';a.rel='noopener';b.replaceWith(a)});
 const toastEl=$('toast');let tt;
 function toast(m){toastEl.textContent=m;toastEl.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>toastEl.classList.remove('show'),3200)}
-let lastFocus=null;
-function openModal(id){lastFocus=document.activeElement;const m=$(id);m.classList.add('show');document.body.style.overflow='hidden';document.documentElement.classList.add('lock');setTimeout(()=>m.querySelector('[data-close]').focus(),50)}
-function closeModals(){if($('bookModal').classList.contains('show')&&$('readerModal').classList.contains('show')){$('bookModal').classList.remove('show');return}if(READ&&$('readerModal').classList.contains('show')){window.close();setTimeout(()=>{location.href=location.pathname},150);return}if(fsByUs&&document.fullscreenElement){document.exitFullscreen().catch(()=>{});fsByUs=false}MUS.stop();document.querySelectorAll('.modal.show').forEach(m=>m.classList.remove('show'));document.body.style.overflow='';document.documentElement.classList.remove('lock');lastFocus&&lastFocus.focus()}
+let lastFocus=null,bookFocus=null;
+function closeBook(){$('bookModal').classList.remove('show');bookFocus&&bookFocus.focus();bookFocus=null}
+function openModal(id){if(id=='bookModal'&&$('readerModal').classList.contains('show'))bookFocus=document.activeElement;else lastFocus=document.activeElement;const m=$(id);m.classList.add('show');document.body.style.overflow='hidden';document.documentElement.classList.add('lock');setTimeout(()=>m.querySelector('[data-close]').focus(),50)}
+function closeModals(){if(!document.querySelector('.modal.show'))return;if($('bookModal').classList.contains('show')&&$('readerModal').classList.contains('show')){closeBook();return}if(READ&&$('readerModal').classList.contains('show')){window.close();setTimeout(()=>{location.href=location.pathname},150);return}if(fsByUs&&document.fullscreenElement){document.exitFullscreen().catch(()=>{});fsByUs=false}MUS.stop();document.querySelectorAll('.modal.show').forEach(m=>m.classList.remove('show'));document.body.style.overflow='';document.documentElement.classList.remove('lock');lastFocus&&lastFocus.focus();lastFocus=null}
 let msg="";
 document.addEventListener('click',e=>{
   const t=e.target;
@@ -1245,7 +1252,7 @@ document.addEventListener('click',e=>{
   if(by){const s=by.dataset.buy;$('bmK').textContent='Покупка';$('bmT').textContent=s.includes('Йоль')?"Купити журнал «Йоль»":"Купити книгу";msg=`Вітаю, Наталю! Хочу купити: ${s}.`;$('bmMsg').textContent=msg;$('bmMsg').classList.remove('sel');openModal('bookModal');return}
   const ln=t.closest('[data-link]');
   if(ln){if(!LINKS[ln.dataset.link])e.preventDefault();return}
-  if(t.closest('[data-close]')||t.classList.contains('modal')){const m=t.closest('.modal');if(m&&m.id=='bookModal'&&$('readerModal').classList.contains('show')){m.classList.remove('show');return}closeModals();return}
+  if(t.closest('[data-close]')||t.classList.contains('modal')){const m=t.closest('.modal');if(m&&m.id=='bookModal'&&$('readerModal').classList.contains('show')){closeBook();return}if(m&&m.id=='readerModal'&&!t.closest('[data-close]'))return;closeModals();return}
   if(t.closest('#mnav a'))closeNav();
 });
 function copyText(t){/* спершу старий спосіб: він синхронний і працює у вбудованих браузерах Інстаграму/Телеграму */
@@ -1274,7 +1281,7 @@ const rvObs=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.t
 document.querySelectorAll('.rv').forEach(el=>rvObs.observe(el));
 
 $('fsReader').onclick=fs;
-const copyKey=()=>{try{navigator.clipboard.writeText('КЛЮЧ').then(()=>toast('Слово КЛЮЧ скопійовано')).catch(()=>{})}catch(e){}};
+const copyKey=()=>{copyText('КЛЮЧ').then(ok=>toast(ok?'Слово КЛЮЧ скопійовано':'Не вдалося скопіювати. Напишіть слово КЛЮЧ вручну'))};
 $('giftBtn').addEventListener('click',copyKey);$('keyCopy').addEventListener('click',copyKey);
 if(!(document.documentElement.requestFullscreen||document.documentElement.webkitRequestFullscreen))$('fsReader').style.display='none';
 if(READ){openReader()}
@@ -1282,14 +1289,21 @@ if(READ){openReader()}
 {const c=document.createElement('canvas');c.width=c.height=160;const g=c.getContext('2d'),im=g.createImageData(160,160);
  for(let i=0;i<im.data.length;i+=4){const v=Math.random();im.data[i]=120;im.data[i+1]=88;im.data[i+2]=40;im.data[i+3]=v*34}
  g.putImageData(im,0,0);document.documentElement.style.setProperty('--noise',`url(${c.toDataURL()})`)}
-addEventListener('resize',sizeSky);
+/* панель браузера на телефоні змінює лише висоту: зорі не перемальовуємо, щоб не стрибали */
+let skyW=innerWidth,skyH=innerHeight;
+addEventListener('resize',()=>{if(innerWidth==skyW&&Math.abs(innerHeight-skyH)<(MOB?180:1))return;skyW=innerWidth;skyH=innerHeight;sizeSky();if(RM)sky(0)});
 sizeSky();onScroll();
 if(RM){sky(0)}else{requestAnimationFrame(sky)}
 /* для js/live.js: дані з адмінки */
-window.SITE={LINKS,BOOKS,cardH,I,RM,pvOpen};
+function booksChanged(){/* ціна й уривок з адмінки прийшли, коли читалка вже відкрита */
+  YN=BOOKS.yol?BOOKS.yol.n:0;showVol(+$('lOpen').dataset.v||0);
+  if(!$('readerModal').classList.contains('show')||!BOOKS[BKEY])return;
+  BK=BOOKS[BKEY];PAGES=BK.pv?BK.n+1:BK.n;$('rBuy').dataset.buy=BK.buy;$('rBuy').textContent=BK.bt;
+  if(busy)resz=true;else{sizeReader();sp=Math.min(sp,maxS());paintR()}}
+window.SITE={LINKS,BOOKS,cardH,I,RM,pvOpen,pages,booksChanged};
 }
 </script>
-<script src="js/config.js"></script>
-<script src="js/live.js"></script>
+<script src="js/config.js?v=1224"></script>
+<script src="js/live.js?v=1224"></script>
 </body>
 </html>
