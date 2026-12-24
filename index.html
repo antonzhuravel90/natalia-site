@@ -100,7 +100,7 @@ html:not(.sb-on) .cab{display:none!important}
 #mnav.show{display:block}
 #mnav a{display:block;padding:var(--s-4) var(--s-1);font:500 var(--fs-xl) var(--serif);text-decoration:none;border-bottom:1px solid var(--gold-a2)}
 #mnav .btn{margin-top:var(--s-4);width:100%}
-@media(max-width:860px){nav.main,.hbar>.btn{display:none}.burger{display:block}}
+@media(max-width:960px){nav.main,.hbar>.btn{display:none}.burger{display:block}}
 
 /* hero: бібліотека */
 .hero{position:relative;padding:92px 0 60px;min-height:100vh;overflow:hidden}
@@ -579,7 +579,7 @@ footer{padding:60px 0 40px;border-top:1px solid var(--gold-a2);overflow:hidden}
 .modal{overscroll-behavior:contain}
 html.lock,html.lock body{overflow:hidden}
 .rd{display:none}
-@media(max-width:860px){
+@media(max-width:960px){
   .hbar{gap:var(--s-3)}
   .hbar>.btn{display:inline-flex;margin-left:auto;min-height:40px;padding:0 14px;font-size:13px}
   .hbar>.btn+.burger{margin-left:0}
@@ -632,6 +632,68 @@ html.lock,html.lock body{overflow:hidden}
   .card:hover .shine{opacity:0}
 }
 @media(hover:none) and (max-width:600px){.pcard:hover .cov img{transform:none}}
+/* ---------- адаптація під різні екрани (перевірка 24.12) ---------- */
+nav.main a{white-space:nowrap}
+#mnav{max-height:calc(100dvh - 68px);overflow-y:auto;overscroll-behavior:contain}
+@media(min-width:961px) and (max-width:1150px){.hbar{gap:var(--s-3)}nav.main{gap:0}nav.main a{padding:var(--s-3) 11px;font-size:13px}}
+/* читалка: кнопки гортання завжди в один рядок */
+@media(max-width:600px){
+  .rctl{flex-wrap:nowrap;gap:8px;width:100%}
+  .rctl button{flex:none}
+  .rctl input[type=range]{flex:1;min-width:40px;width:auto}
+  #rNum{font-size:14px;white-space:nowrap}
+}
+@media(max-width:340px){.rtop .rbuy{padding:0 9px;font-size:11px}}
+/* телефон боком: стрілки з боків від книги, щоб сторінки були більші */
+@media(max-height:480px) and (min-width:600px) and (orientation:landscape){
+  .modal.reader{padding:58px 0 0;gap:0;justify-content:flex-start}
+  .rstage{margin-top:12px}
+  .rctl,.reader.zoom .rctl{position:fixed;left:0;right:0;top:50%;bottom:auto;transform:translateY(-50%);z-index:4;justify-content:space-between;pointer-events:none;padding:0 max(12px,env(safe-area-inset-right)) 0 max(12px,env(safe-area-inset-left))}
+  .rctl button{pointer-events:auto;background:rgba(18,12,6,.8)}
+  .rctl input[type=range],#rNum{display:none}
+  .reader.zoom .rstage{margin-top:0;bottom:0}
+}
+.card.learn{margin:0}
+.fline{align-items:center}
+@media(max-width:300px){.rtop .rbuy{padding:0 6px;font-size:10px;letter-spacing:0}}
+/* картки послуг: одна колонка, доки двом тісно */
+@media(max-width:900px){#grid,#grid2{grid-template-columns:1fr}}
+@media(min-width:901px) and (max-width:1000px){#grid2{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(min-width:901px) and (max-width:1240px){
+  .card.learn{flex-wrap:wrap;align-content:space-between}
+  .card.learn .ct{flex:1 1 calc(100% - 60px)}
+  .card.learn .btn{margin-left:56px}
+}
+@media(max-width:350px){
+  .card{flex-wrap:wrap}
+  .card .ct{flex:1 1 calc(100% - 50px)}
+  .card .btn{margin-left:44px}
+  .moon,.sun,html.dawn .sun{width:44px;top:66px;right:6px}
+  .sp .lb span.gt{font-size:8px}
+  .sp .lb small.gt{font-size:5.5px}
+  .pcard .badge{letter-spacing:.03em;font-size:10px;border-radius:12px}
+  .pcard{grid-template-columns:92px minmax(0,1fr);column-gap:var(--s-3)}
+  .pcard .pvl{font-size:10px;letter-spacing:0}
+  .pfoot .btn{padding:.5em 1.1em}
+}
+/* планшет і телефон боком: крамниця з обкладинкою зліва, а не на весь екран */
+@media(min-width:601px) and (max-width:900px){
+  .pgrid{max-width:720px}
+  .pcard{display:grid;grid-template-columns:clamp(170px,27vw,220px) minmax(0,1fr);grid-template-rows:auto auto auto auto auto 1fr;column-gap:var(--s-5)}
+  .pcard .cov{grid-column:1;grid-row:1/-1;align-self:start;margin:0}
+  .pcard .cov img{width:92%}
+  .pcard>:not(.cov){grid-column:2}
+  .pcard .badge{justify-self:start}
+  .pcard .pfoot{align-self:end;margin-top:0}
+}
+/* підвал: без завислих крапок між посиланнями */
+@media(max-width:640px){.fline span:last-child{font-size:0}.fline a{font-size:var(--fs-xs)}}
+/* палець, не миша: більші зони натискання */
+@media(pointer:coarse){
+  .card .btn{min-height:44px}
+  .fline a{display:inline-flex;align-items:center;min-height:44px}
+  .logo{min-height:44px}
+}
 </style>
 </head>
 <body>
@@ -942,9 +1004,9 @@ function filler(){const w=Math.round(18+rnd()*32),h=Math.round(64+rnd()*31),c=LE
   const fl=rnd()<.5?`<i class="fl" style="top:${55+rnd()*22}%"></i>`:'';
   const st2=`--sw:${w}px;--sh:${h}%;--lc:${c};--dk:${(rnd()*.32).toFixed(2)};--wr:${(.25+rnd()*.7).toFixed(2)};--sx:${Math.round(rnd()*100)}%;--sy:${Math.round(20+rnd()*70)}%`;
   return {w,html:`<div class="sp" aria-hidden="true" style="${st2}"><i class="wr"></i>${bands}${lab}${fl}</div>`}}
-function vol(i){return `<div class="sp vol${i==0?' ready':''}" role="button" tabindex="0" data-v="${i}" aria-label="${i==0?'Погортати уривок журналу Йоль':'Випуск '+VOLS[i].n+', вийде '+VOLS[i].d}" style="--sw:clamp(38px,4.6vw,60px);--sh:${93-(i%3)}%;--lc:${i==0?'#641c1f':'#521719'};--dk:${i==0?0:(.08+(i%3)*.04).toFixed(2)};--wr:${.3+(i%4)*.12};--sx:${20+i*9}%;--sy:${40+(i%3)*15}%;--dp:clamp(110px,11vw,150px)">
+function vol(i){return `<div class="sp vol${i==0?' ready':''}" role="button" tabindex="0" data-v="${i}" aria-label="${i==0?'Погортати уривок журналу Йоль':'Випуск '+VOLS[i].n+', вийде '+VOLS[i].d}" style="--sw:clamp(min(38px,calc((100vw - 62px)/8 - 1px)),4.6vw,60px);--sh:${93-(i%3)}%;--lc:${i==0?'#641c1f':'#521719'};--dk:${i==0?0:(.08+(i%3)*.04).toFixed(2)};--wr:${.3+(i%4)*.12};--sx:${20+i*9}%;--sy:${40+(i%3)*15}%;--dp:clamp(110px,11vw,150px)">
   <i class="wr"></i><i class="side"></i><i class="top"></i><i class="bd" style="top:5%"></i><i class="bd" style="top:14%"></i><div class="lb" style="--lb:#120a05"><small class="gt">Колесо року</small><span class="gt">${VOLS[i].n}</span><small class="gt" style="margin-top:3px">${ROM[i]}</small></div>${i==0?'<b class="rd">читати</b>':''}<i class="bd" style="top:56%"></i><i class="fl" style="top:67%"></i><i class="bd" style="top:78%"></i><i class="bd" style="top:89%"></i></div>`}
-function fillRow(id,start){let h=start||'',w=0,n=0;const lim=innerWidth<700?160:1500;while(w<lim){const f=filler();n++;
+function fillRow(id,start){let h=start||'',w=0,n=0;const lim=innerWidth<480?160:Math.min(1500,Math.max(innerWidth,700));while(w<lim){const f=filler();n++;
   if(n>3&&rnd()<.07){const gw=14+Math.round(rnd()*18);h+=`<div class="gap" style="width:${gw}px"></div>`;w+=gw;
     if(rnd()<.6){h+=f.html.replace('class="sp"','class="sp lean"').replace('style="','style="--ln:-'+(3+Math.round(gw/5))+'deg;--lo:0%;');w+=f.w+1;continue}}
   h+=f.html;w+=f.w+1}$(id).innerHTML=h}
@@ -1039,7 +1101,7 @@ function face(i){if(i<0||i>=PAGES)return '<div class="blankp"></div><div class="
 function preload(){const s=sp;for(let k=-2;k<=4;k++){const a=leftOf(s+k),b=rightOf(s+k);[a,b].forEach(i=>{if(i>=0&&i<PAGES&&!(BK.pv&&i==PAGES-1)){const im=new Image();im.src=src(i);im.decode&&im.decode().catch(()=>{})}})}}
 function sizeReader(){
   const W=innerWidth,H=innerHeight,was=two;two=W>H*1.05&&W>=600;
-  pw=two?Math.min((W-70)/2,(H-170)*BK.r):Math.min(W-40,(H-180)*BK.r);
+  pw=two?Math.min((W-70)/2,(H-(H<=480?100:170))*BK.r):Math.min(W-40,(H-180)*BK.r);
   pw*=ZOOM;rb.style.setProperty('--pw',pw+'px');rb.style.setProperty('--ph',pw/BK.r+'px');
   rb.classList.toggle('one',!two);
   if(was!==two){sp=two?Math.ceil(rightOf(sp)/2):(sp==0?0:2*sp-1);sp=Math.max(0,Math.min(sp,maxS()))}

@@ -178,3 +178,45 @@ code{background:rgba(255,255,255,.07);padding:.1em .4em;border-radius:4px;font-s
 .done textarea{width:100%;min-height:110px;font:inherit;font-size:14px;margin:8px 0;padding:10px;border-radius:8px}
 .tbl td.acts{white-space:normal;width:340px}
 td.acts .btn{margin:3px 0 3px 6px}
+
+/* ---------- адаптація під різні екрани (перевірка 24.12) ---------- */
+input,textarea,select{min-width:0;max-width:100%}
+@media (pointer:coarse){
+  .btn.sm,.rbar .btn,.atabs button,.tabs button{min-height:44px}
+  .li .mv button{min-width:44px;min-height:44px}
+  .chk{min-height:44px}
+}
+@media (max-width:720px){
+  .row2,.row3{grid-template-columns:minmax(0,1fr)}
+  .li{grid-template-columns:minmax(0,1fr)}
+  .page{padding-top:var(--s-6)}
+  /* нижня панель редактора: «Видалити» окремим рядком, нічого не вилазить за екран */
+  .sticky{flex-wrap:wrap;gap:var(--s-2)}
+  .sticky>span{display:none}
+  .sticky .btn{flex:1;padding-left:.8em;padding-right:.8em}
+  .sticky .danger{order:3;flex:1 0 100%}
+}
+/* таблиці адмінки на телефоні: кожен рядок стає карткою, кнопки видно одразу */
+@media (max-width:1000px){
+  .tbl.rows,.tbl.rows tbody,.tbl.rows tr,.tbl.rows td{display:block}
+  .tbl.rows thead{display:none}
+  .tbl.rows tr{padding:var(--s-3) 0;border-bottom:1px solid var(--gold-a2)}
+  .tbl.rows tr:last-child{border-bottom:0}
+  .tbl.rows td{padding:3px 0;border:0;overflow-wrap:anywhere}
+  .tbl.rows td:empty{display:none}
+  .tbl.rows td[data-l]::before{content:attr(data-l) ": ";color:var(--muted2);font-size:var(--fs-xs)}
+  .tbl.rows td.r,.tbl.rows td.acts{display:flex;flex-wrap:wrap;gap:var(--s-2);width:auto;text-align:left;white-space:normal;padding-top:var(--s-2)}
+  .tbl.rows td.r .btn{margin:0}
+}
+@media (max-width:520px){
+  .top .wrap{gap:var(--s-2)}
+  .top .sp{display:none}
+  .top .logo{margin-right:auto;gap:var(--s-2);font-size:19px}
+  .top .logo svg{width:24px;height:24px}
+  .top .btn.sm{padding:.45em .9em}
+}
+@media (max-width:359px){
+  .top .logo{font-size:0;gap:0}
+  .rbar{gap:var(--s-2);padding:var(--s-2)}
+}
+@media (max-height:480px){.rbar{padding-top:6px;padding-bottom:6px}.rview{padding:var(--s-2)}}
