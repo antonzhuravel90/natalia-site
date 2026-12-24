@@ -20,6 +20,9 @@ function errText(e){
   return m || 'Щось пішло не так';
 }
 
+/* 1 сторінка, 2 сторінки, 5 сторінок */
+const pages = n => `${n} ${n%10===1 && n%100!==11 ? 'сторінка' : n%10>=2 && n%10<=4 && (n%100<12 || n%100>14) ? 'сторінки' : 'сторінок'}`;
+
 const configured = !!(C.url && C.key);
 const sb = configured && window.supabase ? window.supabase.createClient(C.url, C.key, {auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,flowType:'implicit'}}) : null;
 
@@ -161,5 +164,5 @@ function notConfigured(root){
     <li>Вписати Project URL і publishable key у <code>js/config.js</code></li></ol></div>`;
 }
 
-window.APP = { $, esc, toast, errText, sb, configured, authPanel, notConfigured, promoOn, curPrice, mailOn, money, tgOn, gOn, tgFinish, whoText };
+window.APP = { pages, $, esc, toast, errText, sb, configured, authPanel, notConfigured, promoOn, curPrice, mailOn, money, tgOn, gOn, tgFinish, whoText };
 })();

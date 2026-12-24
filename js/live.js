@@ -3,7 +3,7 @@
 (function(){
 const C = window.SB_CONFIG || {};
 if (!C.url || !C.key || !window.SITE) return;
-const {LINKS, BOOKS, cardH, I, RM, pvOpen} = window.SITE;
+const {LINKS, BOOKS, cardH, I, RM, pvOpen, pages, booksChanged} = window.SITE;
 document.documentElement.classList.add('sb-on'); /* показати «Мій кабінет» */
 const H = {apikey: C.key};
 const get = path => fetch(C.url.replace(/\/$/, '') + '/rest/v1/' + path, {headers: H}).then(r => r.ok ? r.json() : null).catch(() => null);
@@ -35,14 +35,14 @@ function applyProducts(list){
     if (p.preview_pages > 0 && p.preview_base) {
       BOOKS[p.id] = {dir: p.preview_base.replace(/\/$/, ''), n: p.preview_pages, r: +p.page_ratio || .707, pv: 1, nohd: /^https?:/.test(p.preview_base),
         t: 'Уривок: ' + p.title, buy: buyText(p), bt: cur(p) ? `Купити PDF · ${cur(p)} грн` : 'Купити PDF',
-        full: `${p.pages_total ? `Повністю: ${p.pages_total} сторінок` : 'Повна версія'}${cur(p) ? `, PDF за ${cur(p)} грн` : ''}.`};
+        full: `${p.pages_total ? `Повністю: ${pages(p.pages_total)}` : 'Повна версія'}${cur(p) ? `, PDF за ${cur(p)} грн` : ''}.`};
     } else delete BOOKS[p.id];
   });
   grid.innerHTML = list.map(p => {
     const pv = p.preview_pages > 0 && BOOKS[p.id];
     const img = p.cover_url ? `<img src="${esc(p.cover_url)}" alt="Обкладинка «${esc(p.title)}»" loading="lazy">` : '';
     return `<article class="pcard${p.hot ? ' hot' : ''}">
-      ${pv ? `<div class="cov" data-preview="${esc(p.id)}" role="button" tabindex="0" aria-label="Переглянути перші ${p.preview_pages} сторінок"><span class="pvl">Переглянути ${p.preview_pages} сторінок</span>${img}</div>` : `<div class="cov">${img}</div>`}
+      ${pv ? `<div class="cov" data-preview="${esc(p.id)}" role="button" tabindex="0" aria-label="Переглянути уривок: ${pages(p.preview_pages)}"><span class="pvl">Переглянути ${pages(p.preview_pages)}</span>${img}</div>` : `<div class="cov">${img}</div>`}
       ${p.badge ? `<span class="badge">${esc(p.badge)}</span>` : ''}<h3>${esc(p.title)}</h3>
       ${p.subtitle ? `<div class="sub">${esc(p.subtitle)}</div>` : ''}
       ${p.description ? `<p>${esc(p.description)}</p>` : ''}
@@ -53,17 +53,24 @@ function applyProducts(list){
     c.addEventListener('click', () => pvOpen(c));
     c.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pvOpen(c); } });
   });
+  booksChanged();
   /* журнал «Йоль» на полиці: ціна і кнопка купівлі */
   const y = list.find(p => p.id === 'yol');
   if (y && byId('yPrice')) {
     byId('yPrice').innerHTML = !y.price ? '' : promoOn(y) ? `<span class="pv"><s>${y.old_price} грн</s><b>${y.price} грн</b></span>${y.promo_label ? `<small>${esc(y.promo_label)}</small>` : ''}` : `<span class="pv"><b>${cur(y)} грн</b></span>`;
-    document.querySelectorAll('#lBuy [data-buy], #rBuy').forEach(b => { b.dataset.buy = buyText(y); });
-    if (BOOKS.yol && byId('rBuy')) byId('rBuy').textContent = BOOKS.yol.bt;
+    document.querySelectorAll('#lBuy [data-buy]').forEach(b => { b.dataset.buy = buyText(y); });
   }
 }
 
 function applyContent(c){
-  if (c.links) Object.keys(c.links).forEach(k => { if (/^https:\/\//.test(c.links[k] || '')) LINKS[k] = c.links[k]; });
+  if (c.links) {
+    Object.keys(c.links).forEach(k => { if (/^https:\/\//.test(c.links[k] || '')) LINKS[k] = c.links[k]; });
+    /* кнопки вже стали посиланнями зі старими адресами: оновлюємо їх і підписи */
+    document.querySelectorAll('a[data-link]').forEach(a => { if (LINKS[a.dataset.link]) a.href = LINKS[a.dataset.link]; });
+    const nick = u => { const m = /^https:\/\/(?:www\.)?(?:t\.me|instagram\.com)\/([A-Za-z0-9_.]+)\/?(?:\?.*)?$/.exec(u || ''); return m && m[1]; };
+    ['telegram', 'instagram'].forEach(k => { const n = nick(LINKS[k]), sp = document.querySelector(`#kontakty [data-link=${k}] span`); if (n && sp) sp.textContent = sp.textContent.replace(/^@\S+/, '@' + n); });
+    const ig = nick(LINKS.instagram), gb = byId('giftBtn'); if (ig && gb) gb.href = 'https://ig.me/m/' + ig;
+  }
   const cards = (arr, id, learn) => {
     const g = byId(id); if (!g || !Array.isArray(arr) || !arr.length) return;
     g.innerHTML = arr.map((s, i) => cardH({n: esc(s.n), il: I[s.il] ? s.il : 'candle', who: esc(s.who)}, i).replace('class="card rv"', `class="card${learn ? ' learn' : ''} rv in"`)).join('');
@@ -74,13 +81,14 @@ function applyContent(c){
     });
   };
   cards(c.services, 'grid'); cards(c.learn, 'grid2', true);
+  const l2 = document.querySelector('.learn2'); if (l2 && Array.isArray(c.learn)) l2.style.display = c.learn.length ? '' : 'none';
   const a = c.about, sec = document.querySelector('#pro-mene');
   if (a && sec) {
     const roles = sec.querySelector('.roles'), p = sec.querySelector('.roles + p'), tags = sec.querySelector('.tags'), lt = sec.querySelector('.learn .tags');
     if (a.roles && roles) roles.textContent = a.roles;
     if (a.text && p) p.textContent = a.text;
     if (Array.isArray(a.tags) && a.tags.length && tags) tags.innerHTML = a.tags.map(t => `<span>${esc(t)}</span>`).join('');
-    if (Array.isArray(a.learn) && a.learn.length && lt) lt.innerHTML = a.learn.map(t => `<span>${esc(t)}</span>`).join('');
+    if (Array.isArray(a.learn) && lt) { lt.innerHTML = a.learn.map(t => `<span>${esc(t)}</span>`).join(''); lt.closest('.learn').style.display = a.learn.length ? '' : 'none'; }
   }
 }
 })();

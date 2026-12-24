@@ -111,12 +111,12 @@ input[type=checkbox]{width:auto;accent-color:var(--gold)}
 .rbar .t{flex:1;font:italic 500 var(--fs-lg) var(--serif);color:var(--gold3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rbar .pg{color:var(--muted);font-size:var(--fs-xs);white-space:nowrap}
 .rbar .btn{min-height:36px}
-.rview{flex:1;position:relative;overflow:auto;display:flex;align-items:center;justify-content:center;padding:var(--s-4);touch-action:pan-x pan-y pinch-zoom}
-.spread{display:flex;gap:0;box-shadow:var(--sh-2);transition:opacity .25s}
+.rview{flex:1;min-height:0;position:relative;overflow:auto;display:flex;padding:var(--s-4);touch-action:pan-x pan-y pinch-zoom}
+.spread{display:flex;flex:none;margin:auto;gap:0;box-shadow:var(--sh-2);transition:opacity .25s}
 .spread canvas{display:block;background:var(--paper)}
 .spread canvas+canvas{box-shadow:inset 18px 0 24px -18px rgba(0,0,0,.35)}
 .spread.fade{opacity:.35}
-.rnav{position:absolute;top:50%;transform:translateY(-50%);width:52px;height:52px;border-radius:50%;border:1px solid var(--gold-a5);background:rgba(7,18,46,.75);color:var(--gold3);font-size:26px;cursor:pointer;z-index:2}
+.rnav{position:fixed;top:calc(50% + 32px);transform:translateY(-50%);width:52px;height:52px;border-radius:50%;border:1px solid var(--gold-a5);background:rgba(7,18,46,.75);color:var(--gold3);font-size:26px;cursor:pointer;z-index:2}
 .rnav.prev{left:12px}.rnav.next{right:12px}
 .rnav:disabled{opacity:.25;cursor:default}
 .rload{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);font:italic var(--fs-lg) var(--serif)}
@@ -169,7 +169,8 @@ code{background:rgba(255,255,255,.07);padding:.1em .4em;border-radius:4px;font-s
   .rnav{width:44px;height:44px;font-size:22px}
   .rnav.prev{left:4px}.rnav.next{right:4px}
 }
-@media (max-width:520px){#rZo,#rZi{display:none}}
+/* на телефоні замість назви книги місце для кнопок збільшення */
+@media (max-width:520px){.rbar{gap:var(--s-2)}.rbar .t{font-size:0}#rZo,#rZi{min-width:44px;padding:0}}
 
 /* додавання клієнтів (адмінка) */
 .checks{display:flex;flex-wrap:wrap;gap:8px 18px;padding:6px 0}
@@ -217,6 +218,7 @@ input,textarea,select{min-width:0;max-width:100%}
 }
 @media (max-width:359px){
   .top .logo{font-size:0;gap:0}
-  .rbar{gap:var(--s-2);padding:var(--s-2)}
+  .rbar{gap:6px;padding:var(--s-2)}
+  .rbar .btn{padding:0 10px}
 }
 @media (max-height:480px){.rbar{padding-top:6px;padding-bottom:6px}.rview{padding:var(--s-2)}}
