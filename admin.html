@@ -91,12 +91,12 @@ async function drawProducts(){
     <div class="bar"><h2 style="margin:0;flex:1">Продукти</h2><button class="btn" id="addP">Додати продукт</button></div>
     <p class="muted" style="margin-top:0">Те, що позначено «у крамниці», показується на сайті в розділі «Крамниця». Повний PDF бачать лише клієнти з доступом.</p>
     ${products.some(p => p.published && !p.file_path) ? `<div class="done" style="margin:0 0 16px">Без PDF: ${products.filter(p => p.published && !p.file_path).map(p => '«' + esc(p.title) + '»').join(', ')}. Клієнти з доступом поки не зможуть їх читати. Натисніть «Редагувати» і завантажте PDF у розділі «Файли».</div>` : ''}
-    <div class="scroll"><table class="tbl"><thead><tr><th></th><th>Назва</th><th>Ціна</th><th>Стан</th><th>Клієнтів</th><th></th></tr></thead><tbody>
+    <div class="scroll"><table class="tbl rows"><thead><tr><th></th><th>Назва</th><th>Ціна</th><th>Стан</th><th>Клієнтів</th><th></th></tr></thead><tbody>
     ${products.map((p,i) => `<tr><td>${p.cover_url ? `<img src="${esc(p.cover_url)}" alt="">` : '<img alt="">'}</td>
       <td><b>${esc(p.title)}</b><div class="muted" style="font-size:12px">${esc(p.id)}</div></td>
       <td>${promoOn(p) ? `<s class="muted">${money(p.old_price)}</s> ${money(p.price)}<div class="muted" style="font-size:12px">акція до ${new Date(p.promo_until).toLocaleDateString('uk-UA')}</div>` : (money(curPrice(p)) || '<span class="muted">за запитом</span>')}</td>
       <td>${p.published ? '<span class="pill ok">у крамниці</span>' : '<span class="pill off">приховано</span>'}${p.file_path ? '<span class="pill">PDF</span>' : '<span class="pill off">без PDF</span>'}${p.preview_pages ? `<span class="pill">уривок ${p.preview_pages} с.</span>` : ''}</td>
-      <td>${cnt[p.id] || 0}</td>
+      <td data-l="Клієнтів">${cnt[p.id] || 0}</td>
       <td class="r"><button class="btn sm line" data-e="${i}">Редагувати</button></td></tr>`).join('') || '<tr><td colspan="6" class="muted">Ще немає продуктів</td></tr>'}
     </tbody></table></div></div>`;
   $('addP').onclick = () => { editing = {_new:true, id:'', title:'', subtitle:'', badge:'', description:'', inside:[], price:null, old_price:null, promo_until:null, promo_label:'', price_note:'PDF-книга', cover_url:'', preview_base:'', preview_pages:0, page_ratio:.707, pages_total:null, file_path:'', hot:false, sort:(products.length + 1) * 10, published:false}; drawEditor(); };
@@ -292,8 +292,8 @@ async function listGrants(){
   const q = ($('gQ').value || '').trim().toLowerCase(), f = $('gF').value, title = id => (products.find(p => p.id === id) || {}).title || id;
   const qd = q.replace(/\D/g, ''), qa = q.replace(/^@/, '');
   const rows = grantsCache.filter(g => (!q || (g.email || '').includes(qa) || (g.tg_username || '').includes(qa) || (qd.length > 2 && (g.phone || '').includes(qd))) && (!f || g.product_id === f));
-  box.innerHTML = rows.length ? `<table class="tbl"><thead><tr><th>Клієнт</th><th>Продукт</th><th>Коли</th><th>Нотатка</th><th></th></tr></thead><tbody>${rows.map(g => `<tr>
-      <td>${esc(whoGrant(g))}</td><td>${esc(title(g.product_id))}</td><td>${new Date(g.created_at).toLocaleDateString('uk-UA')}</td><td class="muted">${esc(g.note)}</td>
+  box.innerHTML = rows.length ? `<table class="tbl rows"><thead><tr><th>Клієнт</th><th>Продукт</th><th>Коли</th><th>Нотатка</th><th></th></tr></thead><tbody>${rows.map(g => `<tr>
+      <td>${esc(whoGrant(g))}</td><td>${esc(title(g.product_id))}</td><td data-l="Коли">${new Date(g.created_at).toLocaleDateString('uk-UA')}</td><td class="muted">${esc(g.note)}</td>
       <td class="r"><button class="btn sm danger" data-rm="${g.id}">Забрати</button></td></tr>`).join('')}</tbody></table>` : '<p class="muted">Нічого не знайдено</p>';
   box.querySelectorAll('[data-rm]').forEach(b => confirmBtn(b, 'Точно?', async () => {
     const {error} = await sb.from('grants').delete().eq('id', b.dataset.rm);
@@ -401,9 +401,9 @@ async function listClients(reload){
   const rows = clientsCache.filter(u => !q || (u.email || '').includes(q) || (u.tg_username || '').includes(q.replace(/^@/, '')));
   const title = id => (products.find(p => p.id === id) || {}).title || id, d = s => s ? new Date(s).toLocaleDateString('uk-UA') : '—';
   const who = u => u.email || (u.tg_username ? '@' + u.tg_username : (u.phone ? '+' + u.phone : ''));
-  box.innerHTML = rows.length ? `<table class="tbl"><thead><tr><th>Клієнт</th><th>Створено</th><th>Останній вхід</th><th>Книги</th><th></th></tr></thead><tbody>${rows.map(u => `<tr>
+  box.innerHTML = rows.length ? `<table class="tbl rows"><thead><tr><th>Клієнт</th><th>Створено</th><th>Останній вхід</th><th>Книги</th><th></th></tr></thead><tbody>${rows.map(u => `<tr>
     <td>${u.email ? esc(u.email) : `<span class="pill">Telegram</span> ${esc(u.tg_username ? '@' + u.tg_username : '')} ${esc(u.tg_name || '')}`}${u.is_admin ? ' <span class="pill ok">адмін</span>' : ''}${u.email && !u.confirmed ? ' <span class="pill off">пошта не підтверджена</span>' : ''}</td>
-    <td>${d(u.created_at)}</td><td>${d(u.last_sign_in_at)}</td>
+    <td data-l="Створено">${d(u.created_at)}</td><td data-l="Останній вхід">${d(u.last_sign_in_at)}</td>
     <td>${(u.products || []).map(id => `<span class="pill">${esc(title(id))}</span>`).join('') || '<span class="muted">немає</span>'}</td>
     <td class="r acts">
       <button class="btn sm line" data-g="${esc(who(u))}">Відкрити книгу</button>
