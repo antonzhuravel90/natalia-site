@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Cormorant+Infant:ital,wght@1,500&family=Montserrat:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/app.css?v=1224">
+<link rel="stylesheet" href="css/app.css?v=1225">
 </head>
 <body>
 <header class="top"><div class="wrap">
@@ -274,7 +274,7 @@ async function drawGrants(prefill){
   pane.innerHTML = `<div class="card"><h2>Відкрити доступ</h2>
       <p class="muted" style="margin-top:0">Вкажіть пошту клієнта (ту, з якою він входить у кабінет: пароль або Google). Якщо клієнта ще немає, створіть йому кабінет у вкладці «Клієнти» або книга зʼявиться одразу після його реєстрації на цю пошту. Також можна вказати @username у Telegram чи телефон.</p>
       <div class="row2"><div class="f"><label for="gEm">Пошта клієнта (можна кілька, кожна з нового рядка)</label><textarea id="gEm" style="min-height:52px" placeholder="olena@gmail.com">${esc(prefill || '')}</textarea><div class="hint">Приклад: olena@gmail.com · також працює @username або +380…</div></div>
-      <div><div class="f"><label for="gPr">Продукт</label><select id="gPr">${products.map(p => `<option value="${esc(p.id)}">${esc(p.title)}</option>`).join('')}</select></div>
+      <div><div class="f"><label>Продукти (можна кілька)</label><div class="checks" id="gPr">${bookChecks()}</div></div>
       <div class="f"><label for="gNote">Нотатка (необовʼязково)</label><input id="gNote" placeholder="оплата 21.12, Monobank"></div></div></div>
       <button class="btn" id="gAdd">Відкрити доступ</button></div>
     <div class="card"><div class="bar"><h2 style="margin:0;flex:1">Видані доступи</h2>
@@ -316,24 +316,32 @@ function parseWho(s){
   const d = s.replace(/[\s()+\-.]/g, ''); if (/^\d{9,15}$/.test(d)) return {phone: d.length === 10 && d[0] === '0' ? '38' + d : d};
   return null;
 }
+const bookChecks = () => products.map(p => `<label class="chk"><input type="checkbox" value="${esc(p.id)}"> ${esc(p.title)}</label>`).join('');
+const checkedIn = id => [...$(id).querySelectorAll('input:checked')].map(i => i.value);
+/* items: [{email | tg_username | phone, product_id}]. Повертає помилку або null.
+   Без нотатки вже видані доступи не чіпаємо, щоб не стерти їхні нотатки. */
+async function saveGrants(items, note){
+  for (const kind of ['email', 'tg_username', 'phone']) {
+    const uniq = new Map(items.filter(i => i[kind]).map(i => [i[kind] + ' ' + i.product_id, {[kind]: i[kind], product_id: i.product_id, note}]));
+    if (!uniq.size) continue;
+    const {error} = await sb.from('grants').upsert([...uniq.values()], {onConflict: kind + ',product_id', ignoreDuplicates: !note});
+    if (error) return error;
+  }
+  return null;
+}
 async function addGrant(){
   const lines = $('gEm').value.split(/[\n,;]+/).map(s => s.trim()).filter(Boolean);
   if (!lines.length) return toast('Вкажіть пошту клієнта', true);
   const parsed = lines.map(l => [l, parseWho(l)]), bad = parsed.filter(p => !p[1]).map(p => p[0]);
   if (bad.length) return toast('Не розпізнано: ' + bad.join(', '), true);
-  const pid = $('gPr').value, note = $('gNote').value.trim(), btn = $('gAdd');
+  const pids = checkedIn('gPr'), note = $('gNote').value.trim(), btn = $('gAdd');
+  if (!pids.length) return toast('Виберіть хоча б один продукт', true);
   btn.disabled = true;
-  let error = null;
-  for (const kind of ['email', 'tg_username', 'phone']) {
-    const vals = [...new Set(parsed.map(p => p[1][kind]).filter(Boolean))];
-    if (!vals.length) continue;
-    const r = await sb.from('grants').upsert(vals.map(v => ({[kind]: v, product_id: pid, note})), {onConflict: kind + ',product_id'});
-    if (r.error) { error = r.error; break; }
-  }
+  const error = await saveGrants(parsed.flatMap(p => pids.map(product_id => ({...p[1], product_id}))), note);
   btn.disabled = false;
   if (error) return toast(errText(error), true);
   toast(lines.length > 1 ? `Доступ відкрито для ${lines.length} клієнтів` : 'Доступ відкрито');
-  $('gEm').value = ''; $('gNote').value = ''; listGrants.fresh = false; listGrants();
+  $('gEm').value = ''; $('gNote').value = ''; $('gPr').querySelectorAll('input').forEach(i => i.checked = false); listGrants.fresh = false; listGrants();
 }
 
 /* ===================== КЛІЄНТИ ===================== */
@@ -366,12 +374,27 @@ async function drawClients(){
       <p class="muted" style="margin-top:0">Створіть клієнту кабінет одразу з паролем і відкрийте куплені книги. Підтверджувати пошту клієнту не треба, ви отримаєте готовий текст для відправки.</p>
       <div class="row2"><div class="f"><label for="cEm">Пошта клієнта</label><input id="cEm" type="email" autocomplete="off" placeholder="olena@gmail.com"></div>
         <div class="f"><label for="cPw">Пароль</label><div style="display:flex;gap:8px"><input id="cPw" autocomplete="off" value="${genPass()}"><button class="btn sm line" type="button" id="cGen" title="Новий пароль">↻</button></div><div class="hint">Від 8 символів. Можна лишити згенерований.</div></div></div>
-      <div class="f"><label>Книги, які купив клієнт</label><div class="checks">${products.map(p => `<label class="chk"><input type="checkbox" value="${esc(p.id)}"> ${esc(p.title)}</label>`).join('')}</div></div>
+      <div class="f"><label>Книги, які купив клієнт</label><div class="checks" id="cBooks">${bookChecks()}</div></div>
       <div class="f"><label for="cNote">Нотатка (необовʼязково)</label><input id="cNote" placeholder="оплата 21.12, Monobank"></div>
       <button class="btn" id="cAdd">Створити кабінет</button>
       <div class="done" id="cDone" hidden></div></div>
     <div class="card"><div class="bar"><h2 style="margin:0;flex:1">Клієнти</h2><div class="f"><label for="cQ">Пошук</label><input id="cQ" type="search" placeholder="пошта"></div></div>
-      <div class="scroll" id="cList"><p class="muted">Завантажую…</p></div></div>`;
+      <p class="muted" style="margin-top:0">Щоб відкрити книги одразу кільком клієнтам, позначте їх галочками.</p>
+      <label class="chk pickall" id="cAllRow" hidden><input type="checkbox" id="cAll"> <span id="cAllTxt"></span></label>
+      <div class="scroll" id="cList"><p class="muted">Завантажую…</p></div>
+      <div class="bulk" id="bulk" hidden>
+        <div class="bulkbar"><b id="bCnt"></b><button class="lnk" type="button" id="bClear">Зняти вибір</button><span class="sp"></span><button class="btn sm" type="button" id="bOpen" aria-expanded="false" aria-controls="bPanel">Вибрати книги</button></div>
+        <div id="bPanel" hidden>
+          <div class="checks" id="bBooks">${bookChecks()}</div>
+          <div class="bulkgo"><input id="bNote" aria-label="Нотатка" placeholder="Нотатка (необовʼязково)"><button class="btn" type="button" id="bAdd">Відкрити доступ</button></div>
+        </div>
+      </div></div>`;
+  picked.clear();
+  $('cAll').onchange = () => { pickable().forEach(u => $('cAll').checked ? picked.add(u.id) : picked.delete(u.id)); listClients(false); };
+  $('bClear').onclick = () => { picked.clear(); listClients(false); };
+  $('bOpen').onclick = () => { $('bPanel').hidden = !$('bPanel').hidden; drawBulk(); };
+  $('bBooks').onchange = drawBulk;
+  $('bAdd').onclick = bulkGrant;
   $('cGen').onclick = () => { $('cPw').value = genPass(); };
   $('cAdd').onclick = addClient;
   $('cQ').oninput = () => listClients(false);
@@ -379,7 +402,7 @@ async function drawClients(){
 }
 async function addClient(){
   const email = $('cEm').value.trim().toLowerCase(), password = $('cPw').value.trim(), note = $('cNote').value.trim();
-  const pids = [...document.querySelectorAll('.checks input:checked')].map(i => i.value);
+  const pids = checkedIn('cBooks');
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return toast('Вкажіть пошту клієнта', true);
   if (password.length < 8) return toast('Пароль має бути від 8 символів', true);
   const btn = $('cAdd'); btn.disabled = true;
@@ -390,12 +413,50 @@ async function addClient(){
       if (error) throw new Error('Кабінет створено, але книги не відкрито: ' + errText(error));
     }
     toast('Кабінет створено'); showCreds(email, password);
-    $('cEm').value = ''; $('cNote').value = ''; $('cPw').value = genPass(); document.querySelectorAll('.checks input').forEach(i => i.checked = false);
+    $('cEm').value = ''; $('cNote').value = ''; $('cPw').value = genPass(); $('cBooks').querySelectorAll('input').forEach(i => i.checked = false);
     listGrants.fresh = false; listClients(true);
   } catch (e) { toast(e.message, true); }
   btn.disabled = false;
 }
 let clientsCache = [];
+/* ---- масовий доступ: кого позначено галочками (за id акаунта, вибір не губиться під час пошуку) ---- */
+const picked = new Set();
+const plural = (n, one, few, many) => n % 10 === 1 && n % 100 !== 11 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? few : many;
+const nBooks = n => `${n} ${plural(n, 'книгу', 'книги', 'книг')}`, nClients = n => `${n} ${plural(n, 'клієнта', 'клієнтів', 'клієнтів')}`;
+/* за чим видавати доступ; null, якщо в акаунта Telegram немає ні @username, ні телефону */
+const userKey = u => u.email ? {email: u.email} : u.tg_username ? {tg_username: u.tg_username} : u.phone ? {phone: u.phone.replace(/\D/g, '')} : null;
+function shownClients(){
+  const q = ($('cQ').value || '').trim().toLowerCase();
+  return clientsCache.filter(u => !q || (u.email || '').includes(q) || (u.tg_username || '').includes(q.replace(/^@/, '')));
+}
+/* «Вибрати всіх» не чіпає адмінів: вони й так бачать усі книги */
+const pickable = () => shownClients().filter(u => userKey(u) && !u.is_admin);
+function drawBulk(){
+  const all = pickable(), on = all.filter(u => picked.has(u.id)).length, n = picked.size, open = !$('bPanel').hidden, books = checkedIn('bBooks').length;
+  $('cAllRow').hidden = !all.length;
+  $('cAll').checked = !!all.length && on === all.length; $('cAll').indeterminate = on > 0 && on < all.length;
+  $('cAllTxt').textContent = `${$('cQ').value.trim() ? 'Вибрати всіх знайдених' : 'Вибрати всіх'} (${all.length})`;
+  $('bulk').hidden = !n; $('bCnt').textContent = `Вибрано: ${n}`;
+  $('bOpen').textContent = open ? 'Згорнути' : 'Вибрати книги'; $('bOpen').classList.toggle('line', open); $('bOpen').setAttribute('aria-expanded', open);
+  $('bAdd').textContent = books ? `Відкрити ${nBooks(books)} для ${nClients(n)}` : 'Відкрити доступ';
+}
+async function bulkGrant(){
+  const pids = checkedIn('bBooks'), ids = new Set(picked), note = $('bNote').value.trim(), btn = $('bAdd');
+  if (!pids.length) return toast('Позначте хоча б одну книгу', true);
+  btn.disabled = true;
+  try {
+    /* свіжий список: хто вже має книгу, того пропускаємо, а його нотатка лишається */
+    const {data, error} = await sb.rpc('admin_list_users'); if (error) throw error;
+    const items = data.filter(u => ids.has(u.id) && userKey(u)).flatMap(u => pids.filter(id => !(u.products || []).includes(id)).map(product_id => ({...userKey(u), product_id})));
+    const err = await saveGrants(items, note); if (err) throw err;
+    toast(items.length ? `Готово: відкрито ${nBooks(pids.length)} для ${nClients(ids.size)}` : 'У вибраних клієнтів ці книги вже є');
+    listGrants.fresh = false;
+    if (!btn.isConnected) return;
+    picked.clear(); $('bNote').value = ''; $('bPanel').hidden = true; $('bBooks').querySelectorAll('input').forEach(i => i.checked = false);
+    await listClients(true);
+  } catch (e) { toast(errText(e), true); listGrants.fresh = false; }
+  finally { btn.disabled = false; }
+}
 async function listClients(reload){
   const box = $('cList'); if (!box) return;
   if (reload || !clientsCache.length) {
@@ -403,13 +464,14 @@ async function listClients(reload){
     if (error) { box.innerHTML = `<p class="err">${esc(errText(error))}</p>`; return; }
     clientsCache = data || [];
     if (!box.isConnected) return;
+    picked.forEach(id => { if (!clientsCache.some(u => u.id === id)) picked.delete(id); });
   }
   const q = ($('cQ').value || '').trim().toLowerCase();
-  const rows = clientsCache.filter(u => !q || (u.email || '').includes(q) || (u.tg_username || '').includes(q.replace(/^@/, '')));
+  const rows = shownClients();
   const title = id => (products.find(p => p.id === id) || {}).title || id, d = s => s ? new Date(s).toLocaleDateString('uk-UA') : '—';
   const who = u => u.email || (u.tg_username ? '@' + u.tg_username : (u.phone ? '+' + u.phone : ''));
   box.innerHTML = rows.length ? `<table class="tbl rows"><thead><tr><th>Клієнт</th><th>Створено</th><th>Останній вхід</th><th>Книги</th><th></th></tr></thead><tbody>${rows.map(u => `<tr>
-    <td>${u.email ? esc(u.email) : `<span class="pill">Telegram</span> ${esc(u.tg_username ? '@' + u.tg_username : '')} ${esc(u.tg_name || '')}`}${u.is_admin ? ' <span class="pill ok">адмін</span>' : ''}${u.email && !u.confirmed ? ' <span class="pill off">пошта не підтверджена</span>' : ''}</td>
+    <td><label class="pick"><input type="checkbox" data-pick="${u.id}" ${picked.has(u.id) ? 'checked' : ''} ${userKey(u) ? '' : 'disabled title="Немає пошти, @username чи телефону"'}><span>${u.email ? esc(u.email) : `<span class="pill">Telegram</span> ${esc(u.tg_username ? '@' + u.tg_username : '')} ${esc(u.tg_name || '')}`}</span></label>${u.is_admin ? ' <span class="pill ok">адмін</span>' : ''}${u.email && !u.confirmed ? ' <span class="pill off">пошта не підтверджена</span>' : ''}</td>
     <td data-l="Створено">${d(u.created_at)}</td><td data-l="Останній вхід">${d(u.last_sign_in_at)}</td>
     <td>${(u.products || []).map(id => `<span class="pill">${esc(title(id))}</span>`).join('') || '<span class="muted">немає</span>'}</td>
     <td class="r acts">
@@ -419,6 +481,8 @@ async function listClients(reload){
       ${u.email ? (u.is_admin ? (u.id === user.id ? '' : `<button class="btn sm line" data-adm="${u.id}" data-on="0">Забрати адміна</button>`) : `<button class="btn sm line" data-adm="${u.id}" data-on="1">Зробити адміном</button>`) : ''}
       ${u.is_admin ? '' : `<button class="btn sm danger" data-del="${u.id}">Видалити</button>`}
     </td></tr>`).join('')}</tbody></table>` : `<p class="muted">${q ? 'Нічого не знайдено' : 'Ще немає клієнтів'}</p>`;
+  box.querySelectorAll('[data-pick]').forEach(i => i.onchange = () => { i.checked ? picked.add(i.dataset.pick) : picked.delete(i.dataset.pick); drawBulk(); });
+  drawBulk();
   box.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { tab = 'grants'; $('tabs').querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.t === tab)); drawGrants(b.dataset.g); });
   box.querySelectorAll('[data-pw]').forEach(b => confirmBtn(b, 'Задати новий?', async () => {
     try { const pass = genPass(); await adminFn({action:'set_password', user_id:b.dataset.pw, password:pass}); showCreds(b.dataset.em, pass); window.scrollTo({top:0, behavior:'smooth'}); toast('Новий пароль задано'); }

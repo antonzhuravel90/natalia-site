@@ -175,8 +175,19 @@ code{background:rgba(255,255,255,.07);padding:.1em .4em;border-radius:4px;font-s
 /* додавання клієнтів (адмінка) */
 .checks{display:flex;flex-wrap:wrap;gap:8px 18px;padding:6px 0}
 .checks .chk{margin:0}
+.chk input{flex:none}
 .done{margin-top:14px;padding:14px;border:1px solid rgba(201,162,74,.45);border-radius:12px;background:rgba(201,162,74,.08)}
 .done textarea{width:100%;min-height:110px;font:inherit;font-size:14px;margin:8px 0;padding:10px;border-radius:8px}
+/* масовий доступ: галочки в списку клієнтів і панель знизу */
+.pick{display:inline-flex;align-items:center;gap:10px;margin:0;font-size:inherit;color:inherit;cursor:pointer;overflow-wrap:anywhere}
+.pick input,.pickall input{width:18px;height:18px;flex:none;margin:0}
+.pick:has(:disabled){opacity:.6;cursor:default}
+.pickall{margin:0;padding:var(--s-2) var(--s-3);cursor:pointer}
+.bulk{position:sticky;bottom:12px;z-index:5;margin-top:var(--s-4);padding:var(--s-3) var(--s-4);background:#0c1f4a;border:1px solid var(--gold-a5);border-radius:var(--r-md);box-shadow:var(--sh-1);max-height:70vh;overflow-y:auto}
+.bulkbar,.bulkgo{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s-2) var(--s-4)}
+.bulkbar .sp{flex:1}
+.bulkgo{margin-top:var(--s-2)}
+.bulkgo input{flex:1 1 200px;width:auto}
 .tbl td.acts{white-space:normal;width:340px}
 td.acts .btn{margin:3px 0 3px 6px}
 
@@ -185,7 +196,7 @@ input,textarea,select{min-width:0;max-width:100%}
 @media (pointer:coarse){
   .btn.sm,.rbar .btn,.atabs button,.tabs button{min-height:44px}
   .li .mv button{min-width:44px;min-height:44px}
-  .chk{min-height:44px}
+  .chk,.pick{min-height:44px}
 }
 @media (max-width:720px){
   .row2,.row3{grid-template-columns:minmax(0,1fr)}
@@ -205,11 +216,15 @@ input,textarea,select{min-width:0;max-width:100%}
   .tbl.rows tr:last-child{border-bottom:0}
   .tbl.rows td{padding:3px 0;border:0;overflow-wrap:anywhere}
   .tbl.rows td:empty{display:none}
+  .pickall{padding-left:0}
   .tbl.rows td[data-l]::before{content:attr(data-l) ": ";color:var(--muted2);font-size:var(--fs-xs)}
   .tbl.rows td.r,.tbl.rows td.acts{display:flex;flex-wrap:wrap;gap:var(--s-2);width:auto;text-align:left;white-space:normal;padding-top:var(--s-2)}
   .tbl.rows td.r .btn{margin:0}
 }
 @media (max-width:520px){
+  .bulkgo .btn{flex:1 0 100%}
+  .bulkbar{gap:var(--s-2)}
+  .bulkbar .sp{margin:0 -4px}
   .top .wrap{gap:var(--s-2)}
   .top .sp{display:none}
   .top .logo{margin-right:auto;gap:var(--s-2);font-size:19px}
