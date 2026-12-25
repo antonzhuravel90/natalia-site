@@ -181,6 +181,7 @@ code{background:rgba(255,255,255,.07);padding:.1em .4em;border-radius:4px;font-s
 /* масовий доступ: галочки в списку клієнтів і панель знизу */
 .pick{display:inline-flex;align-items:center;gap:10px;margin:0;font-size:inherit;color:inherit;cursor:pointer;overflow-wrap:anywhere}
 .pick input,.pickall input{width:18px;height:18px;flex:none;margin:0}
+.tbl .pick{min-width:210px}
 .pick:has(:disabled){opacity:.6;cursor:default}
 .pickall{margin:0;padding:var(--s-2) var(--s-3);cursor:pointer}
 .bulk{position:sticky;bottom:12px;z-index:5;margin-top:var(--s-4);padding:var(--s-3) var(--s-4);background:#0c1f4a;border:1px solid var(--gold-a5);border-radius:var(--r-md);box-shadow:var(--sh-1);max-height:70vh;overflow-y:auto}
