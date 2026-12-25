@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<!-- продукти, додані в адмінці: /<код> відкриває книгу на головній -->
+<script>
+(function(){var m=/^\/([a-z0-9-]{2,40})\/?$/i.exec(location.pathname);if(!m)return;var k=m[1].toLowerCase();
+if(k==='admin'||k==='kabinet')location.replace('/'+k+'.html'+location.search+location.hash);
+else location.replace('/?book='+k+location.search.replace(/^\?/,'&')+location.hash)})();
+</script>
+<title>Сторінку не знайдено · Наталі Журавель</title>
+<meta name="theme-color" content="#0a1433">
+<style>body{background:#0a1433;color:#f6e3ae;font:20px/1.5 Georgia,serif;text-align:center;padding:30vh 20px}a{color:inherit}</style>
+</head>
+<body><p>Такої сторінки немає.</p><p><a href="/">На головну</a></p></body>
+</html>
