@@ -2,8 +2,9 @@
    Якщо Supabase не налаштований або недоступний, лишається вбудований у сторінку вміст. */
 (function(){
 const C = window.SB_CONFIG || {};
-if (!C.url || !C.key || !window.SITE) return;
-const {LINKS, BOOKS, cardH, I, RM, pvOpen, pages, booksChanged} = window.SITE;
+if (!window.SITE) return;
+const {LINKS, BOOKS, cardH, I, RM, pvOpen, pages, booksChanged, openLink} = window.SITE;
+if (!C.url || !C.key) return openLink(true);
 document.documentElement.classList.add('sb-on'); /* показати «Мій кабінет» */
 const H = {apikey: C.key};
 const get = path => fetch(C.url.replace(/\/$/, '') + '/rest/v1/' + path, {headers: H}).then(r => r.ok ? r.json() : null).catch(() => null);
@@ -18,6 +19,7 @@ Promise.all([
   get('site_content?select=key,value')
 ]).then(([products, content]) => {
   try { if (Array.isArray(products) && products.length) applyProducts(products); } catch (e) { console.warn('live products', e); }
+  openLink(true); /* пряме посилання на продукт, якого немає у вбудованому вмісті */
   try { if (Array.isArray(content)) applyContent(Object.fromEntries(content.map(r => [r.key, r.value]))); } catch (e) { console.warn('live content', e); }
 });
 
@@ -33,15 +35,15 @@ function applyProducts(list){
   if (!grid) return;
   list.forEach(p => {
     if (p.preview_pages > 0 && p.preview_base) {
-      BOOKS[p.id] = {dir: p.preview_base.replace(/\/$/, ''), n: p.preview_pages, r: +p.page_ratio || .707, pv: 1, nohd: /^https?:/.test(p.preview_base),
+      BOOKS[p.id] = {title: p.title, cover: p.cover_url, now: cur(p), old: promoOn(p) ? p.old_price : 0, note: promoOn(p) ? p.promo_label : '', dir: p.preview_base.replace(/\/$/, ''), n: p.preview_pages, r: +p.page_ratio || .707, pv: 1, nohd: /^https?:/.test(p.preview_base),
         t: 'Уривок: ' + p.title, buy: buyText(p), bt: cur(p) ? `Купити PDF · ${cur(p)} грн` : 'Купити PDF',
-        full: `${p.pages_total ? `Повністю: ${pages(p.pages_total)}` : 'Повна версія'}${cur(p) ? `, PDF за ${cur(p)} грн` : ''}.`};
+        full: `${p.pages_total ? `Повністю: ${pages(p.pages_total)} у PDF` : 'Повна версія у PDF'}.`};
     } else delete BOOKS[p.id];
   });
   grid.innerHTML = list.map(p => {
     const pv = p.preview_pages > 0 && BOOKS[p.id];
     const img = p.cover_url ? `<img src="${esc(p.cover_url)}" alt="Обкладинка «${esc(p.title)}»" loading="lazy">` : '';
-    return `<article class="pcard${p.hot ? ' hot' : ''}">
+    return `<article class="pcard${p.hot ? ' hot' : ''}" id="p-${esc(p.id)}">
       ${pv ? `<div class="cov" data-preview="${esc(p.id)}" role="button" tabindex="0" aria-label="Переглянути уривок: ${pages(p.preview_pages)}"><span class="pvl">Переглянути ${pages(p.preview_pages)}</span>${img}</div>` : `<div class="cov">${img}</div>`}
       ${p.badge ? `<span class="badge">${esc(p.badge)}</span>` : ''}<h3>${esc(p.title)}</h3>
       ${p.subtitle ? `<div class="sub">${esc(p.subtitle)}</div>` : ''}

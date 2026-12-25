@@ -96,15 +96,22 @@ async function drawProducts(){
     ${products.some(p => p.published && !p.file_path) ? `<div class="done" style="margin:0 0 16px">Без PDF: ${products.filter(p => p.published && !p.file_path).map(p => '«' + esc(p.title) + '»').join(', ')}. Клієнти з доступом поки не зможуть їх читати. Натисніть «Редагувати» і завантажте PDF у розділі «Файли».</div>` : ''}
     <div class="scroll"><table class="tbl rows"><thead><tr><th></th><th>Назва</th><th>Ціна</th><th>Стан</th><th>Клієнтів</th><th></th></tr></thead><tbody>
     ${products.map((p,i) => `<tr><td>${p.cover_url ? `<img src="${esc(p.cover_url)}" alt="">` : '<img alt="">'}</td>
-      <td><b>${esc(p.title)}</b><div class="muted" style="font-size:12px">${esc(p.id)}</div></td>
+      <td><b>${esc(p.title)}</b><div class="muted" style="font-size:12px;overflow-wrap:anywhere">${p.published ? `<a href="${esc(prodLink(p))}" target="_blank" rel="noopener">${esc(prodLink(p).replace(/^https?:\/\//, ''))}</a>` : esc(p.id)}</div></td>
       <td>${promoOn(p) ? `<s class="muted">${money(p.old_price)}</s> ${money(p.price)}<div class="muted" style="font-size:12px">акція до ${new Date(p.promo_until).toLocaleDateString('uk-UA')}</div>` : (money(curPrice(p)) || '<span class="muted">за запитом</span>')}</td>
       <td>${p.published ? '<span class="pill ok">у крамниці</span>' : '<span class="pill off">приховано</span>'}${p.file_path ? '<span class="pill">PDF</span>' : '<span class="pill off">без PDF</span>'}${p.preview_pages ? `<span class="pill">уривок ${p.preview_pages} с.</span>` : ''}</td>
       <td data-l="Клієнтів">${cnt[p.id] || 0}</td>
-      <td class="r"><button class="btn sm line" data-e="${i}">Редагувати</button></td></tr>`).join('') || '<tr><td colspan="6" class="muted">Ще немає продуктів</td></tr>'}
+      <td class="r">${p.published ? `<button class="btn sm line" data-copy="${i}">Копіювати лінк</button> ` : ''}<button class="btn sm line" data-e="${i}">Редагувати</button></td></tr>`).join('') || '<tr><td colspan="6" class="muted">Ще немає продуктів</td></tr>'}
     </tbody></table></div></div>`;
   $('addP').onclick = () => { editing = {_new:true, id:'', title:'', subtitle:'', badge:'', description:'', inside:[], price:null, old_price:null, promo_until:null, promo_label:'', price_note:'PDF-книга', cover_url:'', preview_base:'', preview_pages:0, page_ratio:.707, pages_total:null, file_path:'', hot:false, sort:(products.length + 1) * 10, published:false}; drawEditor(); };
+  pane.querySelectorAll('[data-copy]').forEach(b => b.onclick = async () => {
+    const u = prodLink(products[b.dataset.copy]);
+    try { await navigator.clipboard.writeText(u); toast('Лінк скопійовано'); } catch { prompt('Скопіюйте лінк', u); }
+  });
   pane.querySelectorAll('[data-e]').forEach(b => b.onclick = () => { editing = {...products[b.dataset.e]}; drawEditor(); });
 }
+
+/* пряме посилання на продукт: <код>/index.html у репозиторії або 404.html, який веде на /?book=<код> */
+const prodLink = p => new URL(p.id, location.href).href;
 
 const toLocal = iso => { if (!iso) return ''; const d = new Date(iso); const z = n => String(n).padStart(2,'0'); return `${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}T${z(d.getHours())}:${z(d.getMinutes())}`; };
 const slugify = s => { const m = {а:'a',б:'b',в:'v',г:'h',ґ:'g',д:'d',е:'e',є:'ie',ж:'zh',з:'z',и:'y',і:'i',ї:'i',й:'i',к:'k',л:'l',м:'m',н:'n',о:'o',п:'p',р:'r',с:'s',т:'t',у:'u',ф:'f',х:'kh',ц:'ts',ч:'ch',ш:'sh',щ:'shch',ь:'',ю:'iu',я:'ia',"'":'','’':''};
@@ -182,6 +189,7 @@ async function saveProduct(){
   collect(); const p = editing, btn = $('save');
   if (!p.title) return toast('Вкажіть назву', true);
   if (!/^[a-z0-9-]{2,40}$/.test(p.id)) return toast('Код: латинські літери, цифри і дефіс, 2–40 символів', true);
+  if (p._new && ['admin','kabinet','index','404'].includes(p.id)) return toast('Цей код зайнятий сторінкою сайту, оберіть інший', true);
   btn.disabled = true;
   try {
     if (p._new) { const {error} = await sb.from('products').insert(row(p)); if (error) throw error; delete p._new; }

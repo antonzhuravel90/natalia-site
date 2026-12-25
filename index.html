@@ -452,11 +452,18 @@ section{position:relative}
 .pcard .pvl{position:absolute;z-index:2;left:50%;bottom:10%;transform:translate(-50%,6px);opacity:0;white-space:nowrap;padding:7px 14px;border-radius:99px;font:600 11px var(--sans,inherit);letter-spacing:.1em;text-transform:uppercase;color:#1c1206;background:linear-gradient(180deg,#f6dc96,#d0a24c);box-shadow:0 6px 18px rgba(0,0,0,.5);transition:opacity .3s,transform .3s;pointer-events:none}
 .pcard .cov[data-preview]:hover .pvl,.pcard .cov[data-preview]:focus-visible .pvl{opacity:1;transform:translate(-50%,0)}
 @media(hover:none){.pcard .pvl{opacity:1;transform:translate(-50%,0);font-size:10px;padding:6px 12px}}
-.rp .cta,.fc .cta{position:absolute;inset:0;container-type:inline-size;display:flex;align-items:center;justify-content:center;text-align:center;padding:10%;background:radial-gradient(ellipse at 50% 40%,#f7efdc,#e9dcbd);color:#2b2416}
-.cta small{display:block;font:italic 500 clamp(13px,4.2cqw,20px) "Cormorant Infant",var(--serif);color:#7a5a2a;margin-bottom:.6em}
-.cta b{display:block;font:600 clamp(18px,7cqw,34px)/1.1 var(--serif);margin-bottom:.5em}
-.cta p{font-size:clamp(11px,3.4cqw,15px);line-height:1.45;margin:0 0 1.4em;color:#4a3f2c}
-.cta .btn{pointer-events:auto}
+.rp .cta,.fc .cta{position:absolute;inset:0;container-type:size;display:flex;align-items:center;justify-content:center;text-align:center;padding:6% 9%;background:radial-gradient(ellipse at 50% 40%,#f7efdc,#e9dcbd);color:#2b2416}
+.rp .cta .ccov,.fc .cta .ccov{display:block;position:static;width:auto;height:34cqh;max-width:60cqw;object-fit:contain;margin:0 auto 3cqh;border-radius:2px 5px 5px 2px;box-shadow:0 10px 24px rgba(60,40,10,.35)}
+.cta small{display:block;font:italic 500 clamp(13px,4.2cqw,20px) "Cormorant Infant",var(--serif);color:#7a5a2a;margin-bottom:.4em}
+.cta b{display:block;text-wrap:balance;font:600 clamp(18px,6.4cqw,32px)/1.1 var(--serif);margin-bottom:.4em}
+.cta p{font-size:clamp(12px,3.4cqw,15px);line-height:1.4;margin:0 0 .8em;color:#4a3f2c}
+.cta .cpr{display:flex;flex-wrap:wrap;gap:0 10px;align-items:baseline;justify-content:center;margin-bottom:.9em;font-family:var(--serif)}
+.cta .cpr strong{font-size:clamp(22px,7cqw,34px);font-weight:600;line-height:1.1}.cta .cpr s{font-size:clamp(15px,4.4cqw,21px);color:#7a6a4c}.cta .cpr em{flex-basis:100%;font-size:14px;color:#7a5a2a}
+.cta .btn,.cta .cmore{pointer-events:auto}
+.cta .cmore{display:block;margin:4px auto 0;padding:10px 14px;border:0;background:none;color:#5d4520;font:500 13px var(--sans);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+@container (max-height:400px){.cta .ccov{display:none!important}.cta p{margin-bottom:.4em}.cta .cpr{margin-bottom:.4em}}
+@container (max-height:180px){.cta small,.cta p,.cta .cpr em,.cta .cpr s,.cta .cmore{display:none!important}.cta b{font-size:14px;line-height:1.05}.cta .cpr strong{font-size:18px}.cta .btn{padding:6px 12px;min-height:34px;font-size:12px}}
+.pcard.found{border-color:var(--gold3);box-shadow:0 0 0 2px var(--gold-a6),0 0 50px rgba(232,190,110,.35)}
 .pcard .badge{align-self:flex-start;display:inline-block;padding:var(--s-1) 11px;border-radius:var(--r-pill);font:600 var(--fs-3xs) var(--sans,inherit);letter-spacing:.12em;text-transform:uppercase;color:#1c1206;background:linear-gradient(180deg,#f6dc96,#d0a24c);margin-bottom:var(--s-3)}
 .pcard h3{font-size:clamp(22px,2.2vw,27px);color:var(--gold3);margin-bottom:var(--s-2);line-height:1.1}
 .pcard p{margin:0 0 var(--s-4);color:var(--muted);font-size:var(--fs-sm);line-height:1.55}
@@ -733,19 +740,19 @@ nav.main a{white-space:nowrap}
     <div class="shop" id="zhurnal">
       <div class="shophead"><span class="k">Крамниця</span><h2><span class="sk">PDF-книги і журнали</span></h2></div>
       <div class="pgrid">
-        <article class="pcard hot"><div class="cov" data-preview="yol" role="button" tabindex="0" aria-label="Переглянути перші 48 сторінок"><span class="pvl">Переглянути 48 сторінок</span><img src="img/yol.jpg" alt="Обкладинка журналу «Колесо року. Йоль»" loading="lazy"></div>
+        <article class="pcard hot" id="p-yol"><div class="cov" data-preview="yol" role="button" tabindex="0" aria-label="Переглянути перші 48 сторінок"><span class="pvl">Переглянути 48 сторінок</span><img src="img/yol.jpg" alt="Обкладинка журналу «Колесо року. Йоль»" loading="lazy"></div>
           <span class="badge">Журнал · випуск I</span><h3>Колесо року. Йоль</h3>
           <div class="sub">Найдовша ніч і народження сонця</div>
           <p>Перший випуск журналу про свята колеса року. Половину журналу, перші 48 сторінок, можна погортати прямо на сайті, а весь журнал отримати в PDF.</p>
           <details class="inside"><summary>Що всередині</summary><ul><li>Ніч: найдовша ніч року, календар зимового кола 2026–2027</li><li>Легенди: Карачун, Коляда, маленька Лада</li><li>Рід: давні предки, Ніч Матері і ритуал для всієї родини</li><li>Вогонь і зелень: йольське поліно, вічнозелені рослини, свічки від Йолю</li><li>Святвечір: дідух, кутя, узвар</li><li>Практики Йолю для сучасної людини, слово до свічки, лист авторки</li></ul><p class="fmt">PDF-журнал, 96 сторінок.</p></details>
           <div class="pfoot"><div class="pr" id="yPrice2"></div><button class="btn" data-buy="Журнал «Колесо року. Йоль» (PDF)">Купити</button></div></article>
-        <article class="pcard"><div class="cov" data-preview="svichky" role="button" tabindex="0" aria-label="Переглянути перші 8 сторінок"><span class="pvl">Переглянути 8 сторінок</span><img src="img/svichky.jpg" alt="Обкладинка книги «Свічки від Йолю до Старого Нового року»" loading="lazy"></div>
+        <article class="pcard" id="p-svichky"><div class="cov" data-preview="svichky" role="button" tabindex="0" aria-label="Переглянути перші 8 сторінок"><span class="pvl">Переглянути 8 сторінок</span><img src="img/svichky.jpg" alt="Обкладинка книги «Свічки від Йолю до Старого Нового року»" loading="lazy"></div>
           <span class="badge">Актуально зараз · книга-практика</span><h3>Свічки від Йолю до Старого Нового року</h3>
           <div class="sub">Магічне закінчення року · 19 грудня – 13 січня</div>
           <p>Для тих, хто хоче не просто дочекатися нового року, а свідомо закрити старий і відкрити новий. Свічка на кожен день, трави, слова і щоденник.</p>
           <details class="inside"><summary>Що всередині</summary><ul><li>13 свічок Йолю (19–31 грудня), щоб відпустити і закрити старий рік</li><li>Ритуал народження сонця в ніч з 20 на 21 грудня</li><li>Свічка на Йоль і новорічна свічка</li><li>12 свічок на новий рік (1–12 січня), щоб закласти кожен місяць року</li><li>Свічка вдячності на 13 січня</li><li>Кольори, трави і слова до кожної свічки</li><li>Як зробити свічку з вощини, що купити, техніка безпеки</li><li>Що показує вогонь, традиції 13 ночей, відповіді на часті питання</li><li>Щоденник для записів на кожен день</li></ul><p class="fmt">PDF у двох варіантах: журнальний з розворотами для телефона чи комп’ютера і А4 для друку. До книги додається доступ до чату підтримки в Телеграмі.</p></details>
           <div class="pfoot"><div class="pr"><b>585 грн</b><small>PDF + А4 · чат підтримки</small></div><button class="btn" data-buy="PDF-книга «Свічки від Йолю до Старого Нового року», 585 грн">Купити</button></div></article>
-        <article class="pcard"><div class="cov" data-preview="solyar" role="button" tabindex="0" aria-label="Переглянути перші 8 сторінок"><span class="pvl">Переглянути 8 сторінок</span><img src="img/solyar.jpg" alt="Обкладинка журналу «12 свічок на соляр»" loading="lazy"></div>
+        <article class="pcard" id="p-solyar"><div class="cov" data-preview="solyar" role="button" tabindex="0" aria-label="Переглянути перші 8 сторінок"><span class="pvl">Переглянути 8 сторінок</span><img src="img/solyar.jpg" alt="Обкладинка журналу «12 свічок на соляр»" loading="lazy"></div>
           <span class="badge">Книга-практика · день народження</span><h3>12 свічок на соляр</h3>
           <div class="sub">Практика на день народження</div>
           <p>Ваш день народження – особистий новий рік. У момент соляру закладаються події на весь наступний рік. Зустріньте його з наміром: дбайливо завершіть старий і закладіть кожну сферу життя.</p>
@@ -1090,16 +1097,17 @@ $('rBuy').textContent=`Купити PDF · ${YPRICE} грн`;
 $('yPrice2').innerHTML=PROMO?'<span class="pv"><s>555 грн</s><b>333 грн</b></span><small class="pm">акція до 21 грудня</small>':'<b>555 грн</b><small>96 сторінок</small>';
 $('orn1').innerHTML=svg('<path d="M10 15h70M120 15h70"/><path d="M100 4l8 11-8 11-8-11z"/><circle cx="100" cy="15" r="2" fill="currentColor"/><circle cx="84" cy="15" r="1.5" fill="currentColor"/><circle cx="116" cy="15" r="1.5" fill="currentColor"/>',"0 0 200 30").replace('<svg','<svg class="orn"');
 /* ---------- читалка: журнал як стара книга ---------- */
-const BOOKS={yol:{dir:'yol',n:48,r:.682,pv:1,t:'Уривок: Колесо року. Йоль',buy:`Журнал «Колесо року. Йоль» (PDF), ${YPRICE} грн`,bt:`Купити PDF · ${YPRICE} грн`,full:`Увесь журнал: 96 сторінок, PDF за ${YPRICE} грн.`},
-  svichky:{dir:'svichky',n:8,r:.707,pv:1,t:'Уривок: Свічки від Йолю до Старого Нового року',buy:'PDF-книга «Свічки від Йолю до Старого Нового року», 585 грн',bt:'Купити PDF · 585 грн',full:'Уся книга-практика: 86 сторінок, PDF за 585 грн.'},
-  solyar:{dir:'solyar',n:8,r:.705,pv:1,t:'Уривок: 12 свічок на соляр',buy:'Книга-практика «12 свічок на соляр», 444 грн',bt:'Купити PDF · 444 грн',full:'Уся книга-практика: 62 сторінки, PDF за 444 грн.'}};
+const BOOKS={yol:{dir:'yol',title:'Колесо року. Йоль',cover:'img/yol.jpg',now:YPRICE,old:PROMO?555:0,note:PROMO?'акція до 21 грудня':'',n:48,r:.682,pv:1,t:'Уривок: Колесо року. Йоль',buy:`Журнал «Колесо року. Йоль» (PDF), ${YPRICE} грн`,bt:`Купити PDF · ${YPRICE} грн`,full:`Увесь журнал: 96 сторінок у PDF.`},
+  svichky:{dir:'svichky',title:'Свічки від Йолю до Старого Нового року',cover:'img/svichky.jpg',now:585,n:8,r:.707,pv:1,t:'Уривок: Свічки від Йолю до Старого Нового року',buy:'PDF-книга «Свічки від Йолю до Старого Нового року», 585 грн',bt:'Купити PDF · 585 грн',full:'Уся книга-практика: 86 сторінок у PDF.'},
+  solyar:{dir:'solyar',title:'12 свічок на соляр',cover:'img/solyar.jpg',now:444,n:8,r:.705,pv:1,t:'Уривок: 12 свічок на соляр',buy:'Книга-практика «12 свічок на соляр», 444 грн',bt:'Купити PDF · 444 грн',full:'Уся книга-практика: 62 сторінки у PDF.'}};
 let BK=BOOKS.yol,PAGES=96;const pad=n=>String(n).padStart(2,'0'),src=i=>`${BK.dir}/${ZOOM>1.05&&!BK.nohd?'hd/':''}p-${pad(i+1)}.jpg`;
 const rb=$('rb'),pL=$('pL'),pR=$('pR');
 let two=true,sp=0,busy=false,pw=400,sound=false,actx=null,ZOOM=1,pts=0;
 const leftOf=s=>two?(s==0?-1:2*s-1):-1, rightOf=s=>two?(s==0?0:2*s):s;
 const maxS=()=>two?Math.ceil((BK.pv?PAGES-1:PAGES)/2):PAGES-1;
+const hesc=t=>String(t??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 function face(i){if(i<0||i>=PAGES)return '<div class="blankp"></div><div class="age"></div>';
-  if(BK.pv&&i==PAGES-1)return `<div class="cta"><div><small>Це був уривок</small><b>Хочете прочитати повністю?</b><p>${BK.full}</p><button class="btn" data-buy="${BK.buy}">Купити</button></div></div>`;
+  if(BK.pv&&i==PAGES-1)return `<div class="cta"><div>${BK.cover?`<img class="ccov" src="${hesc(BK.cover)}" alt="" draggable="false">`:''}<small>Уривок закінчився</small><b>${hesc(BK.title)}</b><p>${hesc(BK.full)}</p>${BK.now?`<div class="cpr">${BK.old?`<s>${BK.old} грн</s>`:''}<strong>${BK.now} грн</strong>${BK.note?`<em>${hesc(BK.note)}</em>`:''}</div>`:''}<button class="btn" data-buy="${hesc(BK.buy)}">Купити</button><button class="cmore" data-more>Що всередині</button></div></div>`;
   return `<img src="${src(i)}" alt="Сторінка ${i+1}" draggable="false" decoding="sync"><div class="age"></div><div class="gut"></div>`}
 function preload(){const s=sp;for(let k=-2;k<=4;k++){const a=leftOf(s+k),b=rightOf(s+k);[a,b].forEach(i=>{if(i>=0&&i<PAGES&&!(BK.pv&&i==PAGES-1)){const im=new Image();im.src=src(i);im.decode&&im.decode().catch(()=>{})}})}}
 function sizeReader(){
@@ -1218,12 +1226,24 @@ function setZoom(z,fx,fy){const st=$('rstage'),r0=rb.getBoundingClientRect(),u=f
     st.scrollLeft=rb.offsetLeft+u*rb.offsetWidth-(fx-sr.left);st.scrollTop=rb.offsetTop+v*rb.offsetHeight-(fy-sr.top)})}}
 $('zoomBtn').onclick=()=>setZoom(ZOOM>1?1:2.4);
 rb.addEventListener('dblclick',e=>{if(e.target.closest('.cta')||Date.now()-dtz<800)return;e.preventDefault();setZoom(ZOOM>1?1:2.4,e.clientX,e.clientY)});
+/* прямі посилання на продукт: /solyar веде на /?book=solyar, і книга відкривається сама */
+let WANT=READ?null:new URLSearchParams(location.search).get('book'),fromLink=false,linkOpened=false;
+function setUrl(k){if(READ)return;try{const u=new URL(location.href);if(k)u.searchParams.set('book',k);else u.searchParams.delete('book');history.replaceState(history.state,'',u)}catch(e){}}
+function showCard(k){const c=k&&document.getElementById('p-'+k),el=c||$('zhurnal');el.scrollIntoView({behavior:'instant',block:c&&c.offsetHeight<innerHeight-120?'center':'start'});
+  if(c){c.classList.add('found');setTimeout(()=>c.classList.remove('found'),2600)}return !!c}
+function openLink(final){/* final: дані з адмінки вже прийшли (або їх не буде) */
+  if(!WANT)return;const k=WANT,reading=$('readerModal').classList.contains('show')&&BKEY==k,has=Object.hasOwn(BOOKS,k)&&(!final||document.getElementById('p-'+k));
+  if(final)WANT=null;
+  if(has){if(!linkOpened){linkOpened=fromLink=true;openReader(k)}return}
+  if(!final)return;
+  if(reading){closeModals();return}if(linkOpened)return;
+  setUrl();if(!showCard(k))toast('Цього продукту зараз немає в крамниці')}
 let fsByUs=false,BKEY='yol';
 let YBUY=null;
 let openN=0;
 async function openReader(key){
   const bk=BOOKS[key||'yol'];if(!bk){toast('Уривок поки недоступний');return}
-  BK=bk;BKEY=key||'yol';const my=++openN,live=()=>my===openN&&$('readerModal').classList.contains('show');PAGES=BK.pv?BK.n+1:BK.n;
+  BK=bk;BKEY=key||'yol';setUrl(BKEY);const my=++openN,live=()=>my===openN&&$('readerModal').classList.contains('show');PAGES=BK.pv?BK.n+1:BK.n;
   if(YBUY==null)YBUY=[$('rBuy').dataset.buy,$('rBuy').textContent];$('rBuy').dataset.buy=BK.buy||YBUY[0];$('rBuy').textContent=BK.bt||YBUY[1];
   $('readerModal').setAttribute('aria-label',BK.t);
   setZoom(1);sp=0;sizeReader();paintR();openModal('readerModal');setSound(sndPref(),false);
@@ -1242,10 +1262,12 @@ function toast(m){toastEl.textContent=m;toastEl.classList.add('show');clearTimeo
 let lastFocus=null,bookFocus=null;
 function closeBook(){$('bookModal').classList.remove('show');bookFocus&&bookFocus.focus();bookFocus=null}
 function openModal(id){if(id=='bookModal'&&$('readerModal').classList.contains('show'))bookFocus=document.activeElement;else lastFocus=document.activeElement;const m=$(id);m.classList.add('show');document.body.style.overflow='hidden';document.documentElement.classList.add('lock');setTimeout(()=>m.querySelector('[data-close]').focus(),50)}
-function closeModals(){if(!document.querySelector('.modal.show'))return;if($('bookModal').classList.contains('show')&&$('readerModal').classList.contains('show')){closeBook();return}if(READ&&$('readerModal').classList.contains('show')){window.close();setTimeout(()=>{location.href=location.pathname},150);return}if(fsByUs&&document.fullscreenElement){document.exitFullscreen().catch(()=>{});fsByUs=false}MUS.stop();document.querySelectorAll('.modal.show').forEach(m=>m.classList.remove('show'));document.body.style.overflow='';document.documentElement.classList.remove('lock');lastFocus&&lastFocus.focus();lastFocus=null}
+function closeModals(){if(!document.querySelector('.modal.show'))return;const wasR=$('readerModal').classList.contains('show');if($('bookModal').classList.contains('show')&&$('readerModal').classList.contains('show')){closeBook();return}if(READ&&$('readerModal').classList.contains('show')){window.close();setTimeout(()=>{location.href=location.pathname},150);return}if(fsByUs&&document.fullscreenElement){document.exitFullscreen().catch(()=>{});fsByUs=false}MUS.stop();document.querySelectorAll('.modal.show').forEach(m=>m.classList.remove('show'));document.body.style.overflow='';document.documentElement.classList.remove('lock');lastFocus&&lastFocus.focus();lastFocus=null;
+  if(wasR){setUrl();if(fromLink){fromLink=false;showCard(BKEY)}}}
 let msg="";
 document.addEventListener('click',e=>{
   const t=e.target;
+  if(t.closest('[data-more]')){const k=BKEY;if(READ){location.href=location.pathname+'#p-'+k;return}closeModals();showCard(k);const d=document.querySelector(`#p-${k} details`);if(d)d.open=true;return}
   const bk=t.closest('[data-book]');
   if(bk){const s=bk.dataset.book;$('bmK').textContent='Запис';$('bmT').textContent=s;msg=`Вітаю, Наталю! Хочу записатися: ${s}. Мій запит: `;$('bmMsg').textContent=msg;$('bmMsg').classList.remove('sel');closeNav();openModal('bookModal');return}
   const by=t.closest('[data-buy]');
@@ -1284,7 +1306,7 @@ $('fsReader').onclick=fs;
 const copyKey=()=>{copyText('КЛЮЧ').then(ok=>toast(ok?'Слово КЛЮЧ скопійовано':'Не вдалося скопіювати. Напишіть слово КЛЮЧ вручну'))};
 $('giftBtn').addEventListener('click',copyKey);$('keyCopy').addEventListener('click',copyKey);
 if(!(document.documentElement.requestFullscreen||document.documentElement.webkitRequestFullscreen))$('fsReader').style.display='none';
-if(READ){openReader()}
+if(READ){openReader()}else openLink()
 /* текстура паперу: генерується один раз, без важких SVG-фільтрів */
 {const c=document.createElement('canvas');c.width=c.height=160;const g=c.getContext('2d'),im=g.createImageData(160,160);
  for(let i=0;i<im.data.length;i+=4){const v=Math.random();im.data[i]=120;im.data[i+1]=88;im.data[i+2]=40;im.data[i+3]=v*34}
@@ -1300,10 +1322,10 @@ function booksChanged(){/* ціна й уривок з адмінки прийш
   if(!$('readerModal').classList.contains('show')||!BOOKS[BKEY])return;
   BK=BOOKS[BKEY];PAGES=BK.pv?BK.n+1:BK.n;$('rBuy').dataset.buy=BK.buy;$('rBuy').textContent=BK.bt;
   if(busy)resz=true;else{sizeReader();sp=Math.min(sp,maxS());paintR()}}
-window.SITE={LINKS,BOOKS,cardH,I,RM,pvOpen,pages,booksChanged};
+window.SITE={LINKS,BOOKS,cardH,I,RM,pvOpen,pages,booksChanged,openLink};
 }
 </script>
 <script src="js/config.js?v=1224"></script>
-<script src="js/live.js?v=1224"></script>
+<script src="js/live.js?v=1226"></script>
 </body>
 </html>
