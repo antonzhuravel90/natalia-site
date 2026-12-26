@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Cormorant+Infant:ital,wght@1,500&family=Montserrat:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/app.css?v=1226">
+<link rel="stylesheet" href="css/app.css?v=1227">
 </head>
 <body>
 <header class="top"><div class="wrap">
@@ -111,13 +111,14 @@ async function showLibrary(){
   lib.innerHTML = `<div class="lib">${items.map((p,i) => `<article class="item">
       <button class="cov" data-read="${i}" aria-label="Читати «${esc(p.title)}»">${p.cover_url ? `<img src="${esc(p.cover_url)}" alt="" loading="lazy">` : ''}</button>
       <div class="body"><h3>${esc(p.title)}</h3>${p.subtitle ? `<div class="sub">${esc(p.subtitle)}</div>` : ''}
-      ${p.file_path ? `<div class="sub">${p.pages_total ? `${pages(p.pages_total)} · ` : ''}${lastPage(p.id) ? `зупинились на с. ${lastPage(p.id)}` : 'ще не відкривали'}</div>` : '<div class="sub">Файл скоро зʼявиться</div>'}
+      ${p.file_path ? `<div class="sub" data-last="${i}">${readLine(p)}</div>` : '<div class="sub">Файл скоро зʼявиться</div>'}
       <div class="acts">${p.file_path ? `<button class="btn sm" data-read="${i}">Читати</button><button class="btn sm line" data-dl="${i}">Завантажити PDF</button>` : ''}</div></div>
     </article>`).join('')}</div>`;
   lib.querySelectorAll('[data-read]').forEach(b => b.onclick = () => { const p = items[b.dataset.read]; if (p.file_path) openReader(p); else toast('Файл ще не завантажено. Наталі скоро його додасть'); });
   lib.querySelectorAll('[data-dl]').forEach(b => b.onclick = () => download(items[b.dataset.dl], b));
 }
 
+const readLine = p => `${p.pages_total ? `${pages(p.pages_total)} · ` : ''}${lastPage(p.id) ? `зупинились на с. ${lastPage(p.id)}` : 'ще не відкривали'}`;
 const lpKey = id => `nz-last-${id}`;
 const lastPage = id => +localStorage.getItem(lpKey(id)) || 0;
 
@@ -143,7 +144,7 @@ async function loadPdfjs(){
 let opening = 0;
 async function openReader(p){
   const my = ++opening; cur = p; $('rPg').textContent = ''; $('rPrev').disabled = $('rNext').disabled = true; zoom = 1; $('rT').textContent = p.title; $('rSpread').innerHTML = ''; $('rLoad').hidden = false; $('rLoad').textContent = 'Відкриваю книгу…';
-  $('reader').hidden = false; document.body.style.overflow = 'hidden'; $('rClose').focus();
+  $('reader').hidden = false; behind(true); document.body.style.overflow = 'hidden'; $('rClose').focus();
   try {
     const lib = await loadPdfjs();
     const url = await signed(p);
@@ -156,7 +157,15 @@ async function openReader(p){
     $('rLoad').hidden = true; await render();
   } catch (e) { if (my !== opening) return; $('rLoad').hidden = false; $('rLoad').textContent = 'Не вдалося відкрити: ' + errText(e); }
 }
-function closeReader(){ opening++; rendering++; $('reader').hidden = true; document.body.style.overflow = ''; if (doc) { doc.destroy(); doc = null; } if (user) showLibrary(); }
+/* поки книга відкрита, клавіша Tab не виходить на сторінку під нею */
+function behind(on){ app.inert = on; document.querySelector('.top').inert = on; }
+function closeReader(){
+  opening++; rendering++; $('reader').hidden = true; behind(false); document.body.style.overflow = ''; if (doc) { doc.destroy(); doc = null; }
+  /* список лишається на місці: оновлюємо тільки «зупинились на с.» і повертаємо фокус на цю книгу */
+  const i = items.indexOf(cur), line = document.querySelector(`[data-last="${i}"]`);
+  if (line) line.textContent = readLine(cur);
+  const b = document.querySelector(`.acts [data-read="${i}"]`); if (b) b.focus({preventScroll:true});
+}
 function layout(){ const v = $('rView'); two = v.clientWidth > v.clientHeight * 1.1 && v.clientWidth >= 760; }
 const spreadStart = n => two ? (n <= 1 ? 1 : (n % 2 === 0 ? n : n - 1)) : n;
 function pagesShown(){ const s = spreadStart(page); if (!two || s === 1) return [s]; return s + 1 <= doc.numPages ? [s, s + 1] : [s]; }

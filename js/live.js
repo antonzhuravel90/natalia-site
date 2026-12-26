@@ -75,7 +75,7 @@ function applyContent(c){
   }
   const cards = (arr, id, learn) => {
     const g = byId(id); if (!g || !Array.isArray(arr) || !arr.length) return;
-    g.innerHTML = arr.map((s, i) => cardH({n: esc(s.n), il: I[s.il] ? s.il : 'candle', who: esc(s.who)}, i).replace('class="card rv"', `class="card${learn ? ' learn' : ''} rv in"`)).join('');
+    g.innerHTML = arr.map((s, i) => cardH({n: esc(s.n), il: I[s.il] ? s.il : 'candle', who: esc(s.who)}, i).replace('class="card rv"', `class="card${learn ? ' learn' : ''}"`)).join('');
     g.querySelectorAll('.card').forEach(el => {
       el.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse' || RM) return; const r = el.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
         el.style.transform = `rotateX(${(.5 - y) * 8}deg) rotateY(${(x - .5) * 10}deg) translateZ(6px)`; el.style.setProperty('--mx', x * 100 + '%'); el.style.setProperty('--my', y * 100 + '%'); });
