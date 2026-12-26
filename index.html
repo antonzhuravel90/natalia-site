@@ -701,6 +701,49 @@ nav.main a{white-space:nowrap}
   .fline a{display:inline-flex;align-items:center;min-height:44px}
   .logo{min-height:44px}
 }
+/* ---------- дрібниці інтерфейсу (26.12): натискання, рівний текст, ціни, зони кліку ---------- */
+/* кнопка трохи «втискається» під пальцем або мишею; без анімацій лишається зміна яскравості */
+.btn{transition:transform var(--t-fast),box-shadow var(--t-fast),scale .15s ease-out}
+.btn:active,.fsb:active,.rctl button:not(:disabled):active{filter:brightness(.9)}
+@media(prefers-reduced-motion:no-preference){
+  .btn:not(:disabled):active,.keycard:active{scale:.97}
+  .keycard{transition:transform .4s,box-shadow .4s,scale .15s ease-out}
+}
+/* заголовок: хвостики «р» і «у» більше не обрізані */
+.htop h1{padding-bottom:.16em;margin-bottom:-2px}
+/* короткі тексти без самотніх слів в останньому рядку */
+h1,h2,h3{text-wrap:balance}
+.htop p,.shead p,.about p,.gift p,.card p,.step p,.sheet p{text-wrap:pretty}
+/* ціни: рівні цифри однієї висоти (скорочення font скидало їх у вкладених тегах) */
+.price b,.price s,.pfoot .pr b,.pfoot .pr s,.cta .cpr strong,.cta .cpr s{font-variant-numeric:lining-nums}
+/* картки послуг: текст рівно по центру, лінії іконок видно */
+.card p{margin:0}
+.card .ic svg{display:block;stroke-width:2.6}
+.card{transition:transform .25s var(--ease),box-shadow .5s}
+.card.rv{transition:opacity var(--t-slow) var(--ease),transform var(--t-slow) var(--ease);transition-delay:var(--d,0s)}
+/* внутрішня рамка портрета повторює зовнішню: радіус мінус відступ */
+.portrait::before{border-radius:207px 207px 11px 11px}
+/* сусідні кнопки не зсуваються, коли змінюється підпис */
+#rNum{min-width:var(--numw,0);text-align:center}
+#fsReader{min-width:9.6em}
+/* меню: три риски складаються в хрестик */
+.burger span{transition:transform var(--t-fast),opacity var(--t-fast)}
+.burger[aria-expanded=true] span:nth-child(1){transform:translateY(5.5px) rotate(45deg)}
+.burger[aria-expanded=true] span:nth-child(2){opacity:0}
+.burger[aria-expanded=true] span:nth-child(3){transform:translateY(-5.5px) rotate(-45deg)}
+#toast{z-index:100;transition:opacity .35s,transform .35s}
+/* зони кліку */
+.lact{align-content:flex-start}
+.logo{min-height:44px}
+.card .btn{min-height:40px}
+.libcap .btn,.inside summary{min-height:44px}
+.fline a{display:inline-flex;align-items:center;min-height:40px}
+@media(pointer:coarse),(max-width:640px){.card .btn{min-height:44px}.fline a{min-height:44px}}
+@media(max-width:960px){.hbar>.btn{min-height:44px}.burger{width:44px;height:44px}}
+@media(max-width:600px){
+  .pcard .badge{justify-self:start;border-radius:12px}
+}
+@media(hover:none){.btn.line:hover{background:var(--gold-a1)}.ybuy .btn.buy:hover{background:transparent}.fsb:hover{background:rgba(8,20,50,.6)}.fsb.rbuy:hover{background:linear-gradient(180deg,#f0d48e,#c99a48)}}
 </style>
 </head>
 <body>
@@ -973,7 +1016,7 @@ async function fs(){
 document.addEventListener('fullscreenchange',()=>{const on=!!document.fullscreenElement;$('fsReader').textContent=on?'Згорнути':'На весь екран'});
 
 /* ---------- послуги ---------- */
-const cardH=(s,i)=>`<article class="card rv" style="transition-delay:${(i%3)*.06}s">
+const cardH=(s,i)=>`<article class="card rv" style="--d:${(i%3)*.06}s">
   <div class="ic">${I[s.il]()}</div><div class="ct"><h3>${s.n}</h3><p>${s.who}</p></div>
   <button class="btn sm dark" data-book="${s.n}">Записатися</button><div class="shine"></div></article>`;
 $('grid').innerHTML=SERVICES.map(cardH).join('');$('grid2').innerHTML=LEARN.map((x,i)=>cardH(x,i).replace('class="card rv"','class="card learn rv"')).join('');
@@ -1077,7 +1120,7 @@ function dkHTML(d){const st=`flex:0 0 ${(d.w/12.4).toFixed(2)}%;height:${d.h}%;-
  return `<div class="dk2b v ${d.cls||''}" style="${st}"><div class="spn">${pub}${d.fine.length?`<div class="fi">${d.fine.map((f,k)=>k==0?`<i>${f}</i>`:`<span>${f}</span>`).join('')}</div>`:''}<div class="tt">${d.tt}</div>${art}</div></div>`}
 $('row2').innerHTML=DK.map(dkHTML).join('');$('row2').classList.add('decks');
 let YN=48;/* скільки сторінок в уривку «Йоль» */
-function showVol(i){const v=VOLS[i];$('lName').textContent=v.n;$('lSt').textContent=v.open?`Випуск ${ROM[i]}`+(YN?` · уривок ${pages(YN)}`:''):`Випуск ${ROM[i]} · вийде ${v.d}`;$('lOpen').textContent=v.open?'Погортати уривок':'Вийде '+v.d;$('lOpen').disabled=!v.open;$('lOpen').dataset.v=i;$('lBuy').classList.toggle('hide',!v.open)}
+function showVol(i){const v=VOLS[i];$('lName').textContent=v.n;$('lSt').textContent=v.open?`Випуск ${ROM[i]}`+(YN?` · уривок ${pages(YN)}`:''):`Випуск ${ROM[i]} · вийде ${v.d}`;$('lOpen').textContent=v.open?'Погортати уривок':'Вийде '+v.d;$('lOpen').disabled=!v.open;$('lOpen').dataset.v=i;{/* без кнопки «Купити» рядок тримає висоту, щоб сторінка не стрибала */const l=$('lBuy').parentNode;if(v.open)l.style.minHeight='';else if(!$('lBuy').classList.contains('hide'))l.style.minHeight=l.offsetHeight+'px'}$('lBuy').classList.toggle('hide',!v.open)}
 document.querySelectorAll('.vol').forEach(el=>{const i=+el.dataset.v;
   el.addEventListener('pointerenter',()=>showVol(i));el.addEventListener('focus',()=>showVol(i));
   el.addEventListener('pointerleave',()=>{if(!el.matches(':focus'))showVol(0)});
@@ -1128,8 +1171,12 @@ function paintR(){
   $('rPrev').disabled=sp<=0;$('rNext').disabled=sp>=maxS();$('rRange').value=sp;
   const l=leftOf(sp),r=rightOf(sp);
   $('rNum').textContent=sp==0?'Обкладинка':BK.pv?(Math.max(l,r)>=PAGES-1?'Кінець уривка':`Уривок · ${pages(BK.n)}`):two?(r<PAGES?`Сторінки ${l}–${r} з ${PAGES-1}`:`Сторінка ${l} з ${PAGES-1}`):(r==0?'Обкладинка':`Сторінка ${r} з ${PAGES-1}`);
-  stacks();preload();
+  numW();stacks();preload();
 }
+/* місце під найдовший підпис, щоб стрілка «Далі» не їздила під пальцем */
+function numW(){const el=$('rNum'),now=el.textContent,key=BK.n+':'+BK.pv+':'+innerWidth;if(el._k===key||!el.offsetParent)return;el._k=key;el.style.setProperty('--numw','0px');
+  let w=0;for(const t of ['Обкладинка','Кінець уривка',BK.pv?`Уривок · ${pages(BK.n)}`:`Сторінки ${PAGES-2}–${PAGES-1} з ${PAGES-1}`]){el.textContent=t;w=Math.max(w,el.getBoundingClientRect().width)}
+  el.textContent=now;el.style.setProperty('--numw',Math.ceil(w)+'px')}
 /* фон читалки: тихі звуки природи (вітер у лісі, потічок, вогонь у печі з потріскуванням, пташки), синтез у браузері, без файлів */
 const MUS=(()=>{let on=false,out=null,nodes=[],timer=null,nb=null;
   function noiseBuf(){if(nb)return nb;const L=actx.sampleRate*4;nb=actx.createBuffer(1,L,actx.sampleRate);const d=nb.getChannelData(0);let last=0;
@@ -1246,7 +1293,7 @@ async function openReader(key){
   BK=bk;BKEY=key||'yol';setUrl(BKEY);const my=++openN,live=()=>my===openN&&$('readerModal').classList.contains('show');PAGES=BK.pv?BK.n+1:BK.n;
   if(YBUY==null)YBUY=[$('rBuy').dataset.buy,$('rBuy').textContent];$('rBuy').dataset.buy=BK.buy||YBUY[0];$('rBuy').textContent=BK.bt||YBUY[1];
   $('readerModal').setAttribute('aria-label',BK.t);
-  setZoom(1);sp=0;sizeReader();paintR();openModal('readerModal');setSound(sndPref(),false);
+  setZoom(1);sp=0;sizeReader();paintR();openModal('readerModal');numW();setSound(sndPref(),false);
   try{if(!document.fullscreenElement&&document.documentElement.requestFullscreen){await document.documentElement.requestFullscreen();fsByUs=true}}catch(e){}
   setTimeout(()=>{if(!live())return;sizeReader();paintR();setTimeout(()=>{if(live()&&sp==0)turnR(1)},450)},250);
 }
@@ -1260,16 +1307,19 @@ document.querySelectorAll('[data-link]').forEach(b=>{const u=LINKS[b.dataset.lin
 const toastEl=$('toast');let tt;
 function toast(m){toastEl.textContent=m;toastEl.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>toastEl.classList.remove('show'),3200)}
 let lastFocus=null,bookFocus=null;
-function closeBook(){$('bookModal').classList.remove('show');bookFocus&&bookFocus.focus();bookFocus=null}
-function openModal(id){if(id=='bookModal'&&$('readerModal').classList.contains('show'))bookFocus=document.activeElement;else lastFocus=document.activeElement;const m=$(id);m.classList.add('show');document.body.style.overflow='hidden';document.documentElement.classList.add('lock');setTimeout(()=>m.querySelector('[data-close]').focus(),50)}
-function closeModals(){if(!document.querySelector('.modal.show'))return;const wasR=$('readerModal').classList.contains('show');if($('bookModal').classList.contains('show')&&$('readerModal').classList.contains('show')){closeBook();return}if(READ&&$('readerModal').classList.contains('show')){window.close();setTimeout(()=>{location.href=location.pathname},150);return}if(fsByUs&&document.fullscreenElement){document.exitFullscreen().catch(()=>{});fsByUs=false}MUS.stop();document.querySelectorAll('.modal.show').forEach(m=>m.classList.remove('show'));document.body.style.overflow='';document.documentElement.classList.remove('lock');lastFocus&&lastFocus.focus();lastFocus=null;
+/* поки відкрите вікно, клавіша Tab не виходить на сторінку під ним */
+function trap(){const top=['bookModal','readerModal'].map($).find(m=>m.classList.contains('show'));
+  [...document.body.children].forEach(el=>{if(el.id!='toast')el.inert=!!top&&el!==top})}
+function closeBook(){$('bookModal').classList.remove('show');trap();bookFocus&&bookFocus.focus();bookFocus=null}
+function openModal(id){if(id=='bookModal'&&$('readerModal').classList.contains('show'))bookFocus=document.activeElement;else lastFocus=document.activeElement;const m=$(id);m.classList.add('show');trap();document.body.style.overflow='hidden';document.documentElement.classList.add('lock');setTimeout(()=>m.querySelector('[data-close]').focus(),50)}
+function closeModals(){if(!document.querySelector('.modal.show'))return;const wasR=$('readerModal').classList.contains('show');if($('bookModal').classList.contains('show')&&$('readerModal').classList.contains('show')){closeBook();return}if(READ&&$('readerModal').classList.contains('show')){window.close();setTimeout(()=>{location.href=location.pathname},150);return}if(fsByUs&&document.fullscreenElement){document.exitFullscreen().catch(()=>{});fsByUs=false}MUS.stop();document.querySelectorAll('.modal.show').forEach(m=>m.classList.remove('show'));trap();document.body.style.overflow='';document.documentElement.classList.remove('lock');lastFocus&&lastFocus.focus();lastFocus=null;
   if(wasR){setUrl();if(fromLink){fromLink=false;showCard(BKEY)}}}
 let msg="";
 document.addEventListener('click',e=>{
   const t=e.target;
   if(t.closest('[data-more]')){const k=BKEY;if(READ){location.href=location.pathname+'#p-'+k;return}closeModals();showCard(k);const d=document.querySelector(`#p-${k} details`);if(d)d.open=true;return}
   const bk=t.closest('[data-book]');
-  if(bk){const s=bk.dataset.book;$('bmK').textContent='Запис';$('bmT').textContent=s;msg=`Вітаю, Наталю! Хочу записатися: ${s}. Мій запит: `;$('bmMsg').textContent=msg;$('bmMsg').classList.remove('sel');closeNav();openModal('bookModal');return}
+  if(bk){const s=bk.dataset.book;$('bmK').textContent='Запис';$('bmT').textContent=s;msg=`Вітаю, Наталю! Хочу записатися: ${s}. Мій запит: `;$('bmMsg').textContent=msg;$('bmMsg').classList.remove('sel');if(bk.closest('#mnav'))$('burger').focus();closeNav();openModal('bookModal');return}
   const by=t.closest('[data-buy]');
   if(by){const s=by.dataset.buy;$('bmK').textContent='Покупка';$('bmT').textContent=s.includes('Йоль')?"Купити журнал «Йоль»":"Купити книгу";msg=`Вітаю, Наталю! Хочу купити: ${s}.`;$('bmMsg').textContent=msg;$('bmMsg').classList.remove('sel');openModal('bookModal');return}
   const ln=t.closest('[data-link]');
@@ -1299,7 +1349,7 @@ function onScroll(){
   document.querySelectorAll('nav.main a').forEach(a=>a.classList.toggle('on',a.dataset.s==cur));
 }
 addEventListener('scroll',onScroll,{passive:true});
-const rvObs=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');rvObs.unobserve(e.target)}}),{threshold:.15});
+const rvObs=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){const el=e.target;el.classList.add('in');rvObs.unobserve(el);/* після появи картка реагує на мишу без затримки */setTimeout(()=>el.classList.remove('rv','in'),1200)}}),{threshold:.15});
 document.querySelectorAll('.rv').forEach(el=>rvObs.observe(el));
 
 $('fsReader').onclick=fs;
@@ -1326,6 +1376,6 @@ window.SITE={LINKS,BOOKS,cardH,I,RM,pvOpen,pages,booksChanged,openLink};
 }
 </script>
 <script src="js/config.js?v=1224"></script>
-<script src="js/live.js?v=1226"></script>
+<script src="js/live.js?v=1227"></script>
 </body>
 </html>
